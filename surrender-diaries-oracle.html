@@ -160,6 +160,14 @@ footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5p
 .footer-links a:hover { color: var(--dark-green); }
 .footer-tagline { font-family: var(--serif); font-size: 12px; font-style: italic; color: var(--text-light); margin-top: 10px; }
 
+/* NARRATIVE CLOSING — 3 parts */
+.narrative-question { margin-top: 20px; padding: 16px; background: rgba(168,182,154,.1); border-radius: 10px; border-left: 2px solid var(--sage); }
+.narrative-question p { font-family: var(--serif); font-size: 15px; font-style: italic; color: var(--text-dark); line-height: 1.7; }
+.narrative-practice { margin-top: 14px; padding: 14px 16px; border-radius: 0 10px 10px 0; border-left: 2px solid rgba(168,182,154,.4); font-size: 13px; font-weight: 300; color: var(--text-mid); line-height: 1.7; }
+.narrative-practice strong { font-weight: 500; color: var(--dark-green); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.cluster-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .08em; padding: 3px 10px; border-radius: 20px; border: 0.5px solid var(--border); color: var(--text-light); margin-bottom: 16px; }
+.cluster-badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+
 /* SPARKLES */
 .deco-sparkle { position: fixed; pointer-events: none; z-index: 0; font-size: 14px; color: var(--sage); opacity: .3; animation: twinkle 4s ease-in-out infinite; }
 @keyframes twinkle { 0%,100% { opacity:.15; transform:scale(1); } 50% { opacity:.4; transform:scale(1.2); } }
@@ -236,7 +244,18 @@ footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5p
         <div class="narrative-panel" id="narrative-panel">
           <div class="narrative-eyebrow" data-key="narrativeEyebrow"></div>
           <div class="mini-cards-row" id="mini-cards-row"></div>
+          <div class="cluster-badge" id="cluster-badge" style="display:none">
+            <div class="cluster-badge-dot" id="cluster-badge-dot"></div>
+            <span id="cluster-badge-label"></span>
+          </div>
           <div class="narrative-text" id="narrative-text"></div>
+          <div class="narrative-question" id="narrative-question" style="display:none">
+            <p id="narrative-question-text"></p>
+          </div>
+          <div class="narrative-practice" id="narrative-practice" style="display:none">
+            <strong id="narrative-practice-label"></strong>
+            <span id="narrative-practice-text"></span>
+          </div>
         </div>
       </div>
 
@@ -269,7 +288,11 @@ const UI = {
     intentions: [
       { icon: "💞", label: "Relationship", key: "relationship" },
       { icon: "💼", label: "Career", key: "career" },
-      { icon: "📋", label: "Work", key: "work" },
+      { icon: "💰", label: "Finance", key: "finance" },
+      { icon: "🌱", label: "Self & Purpose", key: "purpose" },
+      { icon: "🤝", label: "Friendships", key: "friendships" },
+      { icon: "🏡", label: "Family", key: "family" },
+      { icon: "🌿", label: "Health", key: "health" },
       { icon: "✨", label: "Others — please specify", key: "other" },
     ],
     otherPlaceholder: "e.g. my health, a decision I'm facing…",
@@ -298,7 +321,11 @@ const UI = {
     intentions: [
       { icon: "💞", label: "感情關係", key: "relationship" },
       { icon: "💼", label: "事業方向", key: "career" },
-      { icon: "📋", label: "工作狀態", key: "work" },
+      { icon: "💰", label: "財務與金錢", key: "finance" },
+      { icon: "🌱", label: "自我與使命", key: "purpose" },
+      { icon: "🤝", label: "友誼與朋友", key: "friendships" },
+      { icon: "🏡", label: "家庭與家人", key: "family" },
+      { icon: "🌿", label: "健康與身心", key: "health" },
       { icon: "✨", label: "其他，請說明", key: "other" },
     ],
     otherPlaceholder: "例如：健康、一個正在考慮的決定……",
@@ -662,8 +689,597 @@ function showFiveDetail(idx) {
 }
 
 // ─────────────────────────────────────────
-//  NARRATIVE
+//  NARRATIVE — combination lookup engine
 // ─────────────────────────────────────────
+
+// Family → emotional cluster mapping
+const CLUSTER_MAP = {
+  peace:    'calm',
+  joy:      'joy',
+  sadness:  'loss',
+  anger:    'anger',
+  fear:     'fear',
+  wonder:   'wonder',
+  disgust:  'anger',   // grouped with anger
+  love:     'love',
+  self:     'shame',
+  conflict: 'conflict',
+  mood:     'loss',    // exhaustion/apathy grouped with loss
+};
+
+const CLUSTER_META = {
+  calm:     { en:'Peace & stillness',   zh:'平靜與安寧',   color:'#A8B69A' },
+  joy:      { en:'Joy & aliveness',     zh:'喜悅與活著',   color:'#C4A55A' },
+  loss:     { en:'Grief & letting go',  zh:'失去與放手',   color:'#7AAFC4' },
+  anger:    { en:'Anger & boundaries',  zh:'憤怒與界限',   color:'#C9897A' },
+  fear:     { en:'Fear & uncertainty',  zh:'恐懼與不確定', color:'#9B8EC4' },
+  wonder:   { en:'Awe & confusion',     zh:'驚奇與困惑',   color:'#C4A55A' },
+  love:     { en:'Love & connection',   zh:'愛與連結',     color:'#C9897A' },
+  shame:    { en:'Shame & worthiness',  zh:'羞愧與價值',   color:'#9B8EC4' },
+  conflict: { en:'Tension & longing',   zh:'張力與渴望',   color:'#7AAFC4' },
+};
+
+// ── THE COMBINATION TABLE ──
+// Structure: READINGS[intention_key][cluster] = { en: {...}, zh: {...} }
+// Each entry has: narrative, question, practiceLabel, practice
+// ⬇️ EDIT YOUR WORDS INSIDE THE QUOTES BELOW
+
+const READINGS = {
+
+  relationship: {
+    calm: {
+      en: {
+        narrative: "Something in you has settled — maybe after a long season of turbulence in this relationship. This stillness isn't indifference. It's what happens when you stop fighting what is, and start seeing it clearly. The question now is what you want to do with this clarity.",
+        question: "What do you see now that you couldn't see when things were louder?",
+        practiceLabel: "Micro-practice",
+        practice: "Sit quietly for 5 minutes. Place one hand on your chest and ask: what does this relationship ask of me that I haven't fully acknowledged yet?",
+      },
+      zh: {
+        narrative: "你內心有某種東西沉澱了下來——也許是在這段關係的動盪季節之後。這份安靜不是冷漠，而是你停止與現實對抗、開始清晰地看見它時發生的事。現在的問題是，你想用這份清晰做什麼。",
+        question: "當一切變得更安靜，你現在看見了什麼以前看不見的東西？",
+        practiceLabel: "微小練習",
+        practice: "安靜地坐五分鐘。把一隻手放在胸口，問自己：這段關係要求了我什麼，而我還沒有完全承認？",
+      },
+    },
+    joy: {
+      en: {
+        narrative: "There's something alive in this connection — or something you're remembering was once alive. Joy in a relationship isn't always loud. Sometimes it's the small, recurring proof that this person sees you. Notice what's actually here before reaching for what's missing.",
+        question: "When did you last feel genuinely light with this person — and what made that possible?",
+        practiceLabel: "Micro-practice",
+        practice: "Write down three specific moments with this person that made you feel like yourself. Don't analyze them — just let yourself feel them again.",
+      },
+      zh: {
+        narrative: "這段連結裡有某樣東西是活著的——或者你正在想起曾經活著的是什麼。關係中的喜悅不總是喧鬧的，有時候它是那些小小的、反覆出現的證明：這個人看見了你。在伸手去抓缺少的東西之前，先留意一下真正在這裡的是什麼。",
+        question: "你上一次跟這個人在一起感覺真正輕盈，是什麼時候？是什麼讓那個時刻成為可能？",
+        practiceLabel: "微小練習",
+        practice: "寫下和這個人在一起的三個讓你感覺像自己的具體時刻。不要分析它們——只是讓自己再次感受它們。",
+      },
+    },
+    loss: {
+      en: {
+        narrative: "Grief is present in this reading — not necessarily an ending, but a sense that something has shifted, or wasn't what you hoped. You might be mourning a version of this relationship, or a version of yourself within it. That loss is real, and it deserves to be named.",
+        question: "What did you hope this relationship would be — and what would it mean to grieve the gap between that and what is?",
+        practiceLabel: "Micro-practice",
+        practice: "Write a short, honest letter to the relationship — not the person, but the relationship itself. What do you need to say to it?",
+      },
+      zh: {
+        narrative: "這次牌陣裡有哀傷在場——不一定是結束，而是一種某樣東西已經改變、或者沒有你所希望的那樣的感覺。你可能在哀悼這段關係的某個版本，或者你在其中的某個版本。那份失去是真實的，它值得被命名。",
+        question: "你希望這段關係是什麼樣的——而哀悼它與現實之間的差距，對你來說意味著什麼？",
+        practiceLabel: "微小練習",
+        practice: "給這段關係寫一封簡短、誠實的信——不是給那個人，而是給關係本身。你需要對它說什麼？",
+      },
+    },
+    anger: {
+      en: {
+        narrative: "Something hasn't been said — or it has, but not heard. Anger in a relationship often marks the place where your needs have been invisible for too long. Before you decide what to do next, it's worth asking: what am I actually protecting underneath this?",
+        question: "What do you most need this person to understand about you — and have you said it clearly?",
+        practiceLabel: "Micro-practice",
+        practice: "Write the thing you haven't said. Don't send it — just write it. Sometimes naming the unsaid is enough to know what to do next.",
+      },
+      zh: {
+        narrative: "有某樣東西沒有被說出來——或者說了，但沒有被聽到。關係中的憤怒往往標誌著你的需求長期不被看見的地方。在你決定下一步之前，值得問問：我在這底下真正在保護什麼？",
+        question: "你最需要這個人理解你的什麼——你有清楚地說過嗎？",
+        practiceLabel: "微小練習",
+        practice: "寫下你沒有說出口的那件事。不要發出去——只是寫。有時候，命名那些未說之事就足以讓你知道下一步該怎麼做。",
+      },
+    },
+    fear: {
+      en: {
+        narrative: "Fear is running quietly underneath this relationship — maybe fear of losing it, of being too much, of not being enough, or of what it would mean to fully let someone in. The cards are asking you to look at what you're actually protecting yourself from.",
+        question: "What is the worst thing you imagine could happen in this relationship — and how much of your current behaviour is shaped by trying to prevent it?",
+        practiceLabel: "Micro-practice",
+        practice: "Place both hands on your chest. Breathe slowly for two minutes. Ask your body: what does it feel like to be safe in this relationship? Notice what comes.",
+      },
+      zh: {
+        narrative: "恐懼在這段關係底下安靜地流動——也許是害怕失去它、害怕自己太多、害怕自己不夠，或者害怕完全讓一個人進來意味著什麼。牌卡在問你：你到底在保護自己免受什麼？",
+        question: "你想象在這段關係裡可能發生的最壞的事是什麼——而你現在多少行為是被試圖阻止它所塑造的？",
+        practiceLabel: "微小練習",
+        practice: "把雙手放在胸口。緩慢呼吸兩分鐘。問你的身體：在這段關係裡感到安全是什麼感覺？留意什麼浮現了。",
+      },
+    },
+    shame: {
+      en: {
+        narrative: "There's something about this relationship that touches an old wound — a place where you wonder if you are truly loveable, truly worthy of being chosen. This isn't really about the other person. It's about an older story you're still carrying.",
+        question: "What do you believe about yourself that makes this relationship feel uncertain or unsafe?",
+        practiceLabel: "Micro-practice",
+        practice: "Look at yourself in a mirror for one full minute. No analysis — just look. Then write one true thing about yourself that you rarely let yourself believe.",
+      },
+      zh: {
+        narrative: "這段關係裡有某樣東西觸碰到了一個舊的傷口——一個你懷疑自己是否真的值得被愛、值得被選擇的地方。這其實不是關於另一個人的。這是關於你還在攜帶的一個更舊的故事。",
+        question: "你對自己的什麼信念讓這段關係感覺不確定或不安全？",
+        practiceLabel: "微小練習",
+        practice: "在鏡子前看著自己整整一分鐘。不要分析——只是看。然後寫下一件你很少讓自己相信的關於自己的真實的事。",
+      },
+    },
+    love: {
+      en: {
+        narrative: "Love is present in this reading — but love alone is rarely the whole story. You might be wondering if loving someone is enough, or whether being loved looks the way you need it to. The cards invite you to look at what you actually need, not just what you feel.",
+        question: "How do you most need to be loved right now — and have you let this person know?",
+        practiceLabel: "Micro-practice",
+        practice: "Think of one specific way you'd like to feel more loved or seen. Write it as a simple, clear request — the kind you could actually say out loud.",
+      },
+      zh: {
+        narrative: "愛在這次牌陣裡是在場的——但愛本身很少是完整的故事。你可能在想，愛一個人是否足夠，或者被愛是否看起來像你需要的樣子。牌卡邀請你去看你真正需要什麼，而不只是你感受到什麼。",
+        question: "你現在最需要以什麼方式被愛——你讓這個人知道了嗎？",
+        practiceLabel: "微小練習",
+        practice: "想一個你希望感覺被更多地愛或被看見的具體方式。把它寫成一個簡單、清晰的請求——那種你實際上可以大聲說出來的。",
+      },
+    },
+    wonder: {
+      en: {
+        narrative: "Something in this relationship has surprised you — or left you unsure of what you're seeing. Maybe the ground has shifted and you're still finding your footing. Confusion in relationships isn't always a sign something is wrong. Sometimes it means you're growing.",
+        question: "What about this person or this relationship are you still trying to understand?",
+        practiceLabel: "Micro-practice",
+        practice: "Write one question you genuinely have about this relationship — not a rhetorical one, but one you'd actually want answered. Sit with it without trying to resolve it today.",
+      },
+      zh: {
+        narrative: "這段關係裡有某樣東西讓你感到驚訝——或者讓你不確定自己在看什麼。也許地基已經移動了，你還在尋找立足點。關係中的困惑不總是說明有什麼不對，有時候它意味著你在成長。",
+        question: "關於這個人或這段關係，你還在試圖理解什麼？",
+        practiceLabel: "微小練習",
+        practice: "寫下你對這段關係真正有的一個問題——不是修辭性的，而是你真正想得到答案的那種。今天坐在這個問題裡，不要試圖解決它。",
+      },
+    },
+    conflict: {
+      en: {
+        narrative: "There's tension in this reading — between what you want and what is, or between holding on and letting go. Conflict in relationships isn't always the enemy. Sometimes it's the place where two people are trying to be honest at the same time.",
+        question: "What are you and this person each wanting that you haven't been able to say directly?",
+        practiceLabel: "Micro-practice",
+        practice: "Write two columns: what I want, what I think they want. Don't judge either list. Then look for where they might actually overlap.",
+      },
+      zh: {
+        narrative: "這次牌陣裡有張力——在你想要的和現實之間，或者在抓緊和放手之間。關係中的衝突不總是敵人，有時候它是兩個人試圖同時誠實的地方。",
+        question: "你和這個人各自想要什麼，是你們還沒能直接說出來的？",
+        practiceLabel: "微小練習",
+        practice: "寫兩欄：我想要的，我認為他們想要的。不要評判任何一個清單。然後看看它們在哪裡可能真的重疊。",
+      },
+    },
+  },
+
+  career: {
+    calm: {
+      en: {
+        narrative: "There's a quietness in this reading that might feel unfamiliar in the context of career — because we're rarely taught that stillness can be productive. Something in you knows more than you're acting on. The pause you're in isn't wasted time.",
+        question: "What does your gut already know about your career direction that your mind hasn't caught up with yet?",
+        practiceLabel: "Micro-practice",
+        practice: "Spend 10 minutes away from screens. No planning, no scrolling. Ask yourself: if no one was watching or judging, what would I be doing with my work?",
+      },
+      zh: {
+        narrative: "這次牌陣裡有一種安靜，在事業的語境裡可能讓人感到陌生——因為我們很少被教導安靜可以是有生產力的。你內心有某個部分知道的比你在行動的更多。你正在經歷的停頓不是浪費的時間。",
+        question: "你的直覺對你的事業方向已經知道什麼，而你的頭腦還沒有趕上？",
+        practiceLabel: "微小練習",
+        practice: "離開螢幕十分鐘。不要計劃，不要滾動。問自己：如果沒有人在看或評判，我會用我的工作做什麼？",
+      },
+    },
+    loss: {
+      en: {
+        narrative: "Something has been lost or left behind in your career — a version of what you thought you'd be doing by now, or work that once felt meaningful and no longer does. Before you figure out what's next, it's worth grieving what's behind you.",
+        question: "What did you once hope your work would feel like — and what would it mean to acknowledge that it doesn't feel that way now?",
+        practiceLabel: "Micro-practice",
+        practice: "Write about the work version of yourself you thought you'd be by now. Don't edit for what's realistic. Let yourself feel what you hoped for.",
+      },
+      zh: {
+        narrative: "在你的事業裡，某樣東西已經失去或被留在後面——一個你以為自己到現在應該在做的版本，或者曾經感覺有意義而現在不再有意義的工作。在你弄清楚下一步之前，值得哀悼你身後的東西。",
+        question: "你曾經希望你的工作感覺如何——而承認它現在不是那種感覺，對你來說意味著什麼？",
+        practiceLabel: "微小練習",
+        practice: "寫下你以為自己到現在應該成為的工作版本。不要為了「現實」而編輯。讓自己感受你所希望的。",
+      },
+    },
+    fear: {
+      en: {
+        narrative: "Fear is shaping your career more than you might realize — fear of making the wrong move, of being seen and judged, of succeeding and then failing, or of never quite arriving. The cards aren't asking you to be fearless. They're asking you to see what you're afraid of clearly.",
+        question: "What would you pursue in your career if you knew the fear would come with you — and you did it anyway?",
+        practiceLabel: "Micro-practice",
+        practice: "Name the specific fear underneath your career hesitation. Write it down plainly: 'I am afraid that…' Then ask: is this fear protecting me, or holding me back?",
+      },
+      zh: {
+        narrative: "恐懼在塑造你的事業方向，比你意識到的更多——害怕做錯決定、害怕被看見和評判、害怕成功然後失敗，或者害怕永遠無法真正到達。牌卡不是要你無所畏懼，而是要你清晰地看見你在害怕什麼。",
+        question: "如果你知道恐懼會陪著你——而你仍然做了，你會在事業上追求什麼？",
+        practiceLabel: "微小練習",
+        practice: "命名你事業猶豫底下的具體恐懼。直接把它寫下來：「我害怕……」然後問：這份恐懼在保護我，還是在阻礙我？",
+      },
+    },
+    anger: {
+      en: {
+        narrative: "There's frustration or anger in this career reading — something that hasn't been honored, a direction that's been dismissed, or a way you've been told to show up that doesn't feel like you. That anger is information. Don't discard it.",
+        question: "What about your current career situation feels most like a violation of something you value?",
+        practiceLabel: "Micro-practice",
+        practice: "Write a list of everything about your work that frustrates you — uncensored. Then circle the ones that point toward what you actually care about.",
+      },
+      zh: {
+        narrative: "這次事業牌陣裡有挫敗感或憤怒——某樣沒有被尊重的東西，一個被否定的方向，或者一種你被告知應該呈現的方式，而那不像你。那份憤怒是信息，不要把它丟棄。",
+        question: "你目前的事業狀況中，什麼感覺最像對你所珍視的東西的侵犯？",
+        practiceLabel: "微小練習",
+        practice: "不加審查地列出所有讓你對工作感到挫敗的事情。然後圈出那些指向你真正在乎的事情的。",
+      },
+    },
+    shame: {
+      en: {
+        narrative: "There's something in this career reading that touches self-worth — perhaps a belief that you're behind, not enough, or that success is for other people. The career path you're on (or avoiding) is being shaped by a story you inherited, not necessarily one that's true.",
+        question: "What do you believe about yourself that is quietly limiting what you allow yourself to pursue?",
+        practiceLabel: "Micro-practice",
+        practice: "Write one thing you'd pursue in your career if you completely believed you were capable of it. Then ask: what would I need to believe about myself to take one small step toward it?",
+      },
+      zh: {
+        narrative: "這次事業牌陣裡有某樣東西觸碰到了自我價值——也許是一種你落後了、不夠好、或者成功是屬於別人的信念。你正在走的（或迴避的）事業路徑，是被一個你繼承的故事所塑造的，不一定是真實的。",
+        question: "你對自己的什麼信念在悄悄地限制你允許自己去追求什麼？",
+        practiceLabel: "微小練習",
+        practice: "寫下一件如果你完全相信自己有能力，你會在事業上追求的事。然後問：我需要對自己相信什麼，才能向它邁出一小步？",
+      },
+    },
+    joy: {
+      en: {
+        narrative: "Something in this reading points toward what actually lights you up — and maybe how far your current work is from that. Joy isn't a luxury in career. It's a signal. The things that make you come alive are not accidents.",
+        question: "When in your career have you felt most alive — and what was present in that moment that isn't present now?",
+        practiceLabel: "Micro-practice",
+        practice: "Write down three things you do (in work or outside it) that make you lose track of time. These are clues about where your energy wants to go.",
+      },
+      zh: {
+        narrative: "這次牌陣裡有某樣東西指向真正點亮你的事——也許還有你目前的工作離那有多遠。喜悅在事業中不是奢侈品，而是一個信號。讓你充滿活力的事情不是偶然的。",
+        question: "在你的事業中，你什麼時候感覺最活著——而那個時刻有什麼現在沒有的東西？",
+        practiceLabel: "微小練習",
+        practice: "寫下三件你做的（在工作中或工作之外）讓你忘記時間的事。這些是你的能量想去哪裡的線索。",
+      },
+    },
+    love: {
+      en: {
+        narrative: "There's a thread of belonging in this career reading — a longing to do work that feels connected to something meaningful, or to feel seen and valued in what you do. The heart has a role in career that we often ignore until it forces itself into the conversation.",
+        question: "What would it mean for your work to feel like it genuinely matters — to you, not just to others?",
+        practiceLabel: "Micro-practice",
+        practice: "Write about the impact you most want your work to have — not on your CV, but in the world or in people. Don't edit for what's achievable. Just let yourself want it.",
+      },
+      zh: {
+        narrative: "這次事業牌陣裡有一條歸屬的線索——一種渴望做感覺與某樣有意義的事情相連的工作，或者在你所做的事情中感到被看見和被重視。心在事業中扮演的角色，我們往往忽視，直到它強迫自己進入對話。",
+        question: "對你的工作來說感覺真正重要——對你，不只是對別人——意味著什麼？",
+        practiceLabel: "微小練習",
+        practice: "寫下你最希望你的工作產生的影響——不是在履歷上，而是在世界上或在人們身上。不要為了「可實現」而編輯。只是讓自己想要它。",
+      },
+    },
+    wonder: {
+      en: {
+        narrative: "Something has surprised you — a shift in direction, an unexpected door, or a realisation that you don't fully know what you want anymore. Confusion about career can be unsettling, but it's often the moment just before something important becomes clear.",
+        question: "What assumption about your career are you holding that might need to be let go?",
+        practiceLabel: "Micro-practice",
+        practice: "Write three things you thought you knew about your career path. Then ask honestly: are these still true, or am I holding onto them because they feel safe?",
+      },
+      zh: {
+        narrative: "有某樣東西讓你感到驚訝——方向的轉變、意想不到的門，或者意識到你不再完全知道自己想要什麼。對事業的困惑可能令人不安，但它往往是某件重要的事變得清晰之前的時刻。",
+        question: "你對自己事業所持有的什麼假設可能需要被放下？",
+        practiceLabel: "微小練習",
+        practice: "寫下三件你以為自己知道的關於自己事業路徑的事。然後誠實地問：這些還是真的嗎，還是我因為它們感覺安全而緊握著它們？",
+      },
+    },
+    conflict: {
+      en: {
+        narrative: "There's a pull in two directions here — maybe between security and meaning, between what's expected and what you actually want, or between who you've been professionally and who you're becoming. That tension is not a problem to fix. It's a signal to follow.",
+        question: "What are the two things pulling you in different career directions — and what does each one represent about what you value?",
+        practiceLabel: "Micro-practice",
+        practice: "Draw a simple line with two ends. Label each end with one of the directions pulling at you. Then mark honestly where you are on that line right now — and where you want to be.",
+      },
+      zh: {
+        narrative: "這裡有一種被往兩個方向拉的感覺——也許是在安全感和意義之間，在被期望的和你真正想要的之間，或者在你職業上一直是誰和你正在成為誰之間。那種張力不是一個需要修復的問題，而是一個需要跟隨的信號。",
+        question: "把你往不同事業方向拉的兩件事是什麼——每一件各代表你所珍視的什麼？",
+        practiceLabel: "微小練習",
+        practice: "畫一條簡單的線，有兩個端點。用把你拉向的兩個方向各標記一端。然後誠實地標出你現在在那條線上的位置——以及你想在哪裡。",
+      },
+    },
+  },
+
+  work: {
+    calm: {
+      en: {
+        narrative: "There's a stillness in this reading that might feel at odds with the pace of your work right now. Something in you is asking to slow down — not to fall behind, but because something important is being missed in the rush.",
+        question: "What aspect of your work are you rushing past that might actually need your attention?",
+        practiceLabel: "Micro-practice",
+        practice: "Before you open any screen tomorrow morning, spend 5 minutes writing what you actually need from your workday — not your to-do list, but what you need to feel okay at the end of it.",
+      },
+      zh: {
+        narrative: "這次牌陣裡有一種安靜，可能感覺與你工作的節奏格格不入。你內心有某個部分在要求放慢——不是為了落後，而是因為在匆忙中某樣重要的東西被錯過了。",
+        question: "你在工作中急著跳過的哪個方面，其實可能需要你的注意？",
+        practiceLabel: "微小練習",
+        practice: "明天早上打開任何螢幕之前，花五分鐘寫下你真正需要從這個工作天得到什麼——不是你的待辦清單，而是你需要什麼才能在結束時感覺還好。",
+      },
+    },
+    anger: {
+      en: {
+        narrative: "There's friction in this reading — something in your work environment that feels wrong, undervalued, or unacknowledged. Before deciding what to do, it's worth getting clear on what exactly is bothering you. Frustration this persistent usually has a very specific source.",
+        question: "What would need to change in your work for you to feel genuinely respected or valued?",
+        practiceLabel: "Micro-practice",
+        practice: "Write down one boundary in your work that keeps getting crossed. What would it look like to hold it — just once, this week?",
+      },
+      zh: {
+        narrative: "這次牌陣裡有摩擦——你工作環境中某樣感覺不對、不被重視或不被承認的東西。在決定要做什麼之前，值得弄清楚到底是什麼在困擾你。這麼持久的挫敗感通常有一個非常具體的來源。",
+        question: "你的工作需要改變什麼，你才能感覺真正被尊重或被重視？",
+        practiceLabel: "微小練習",
+        practice: "寫下一個在你工作中一再被越過的界限。這週，只要一次，守住它是什麼樣子？",
+      },
+    },
+    loss: {
+      en: {
+        narrative: "Something feels depleted or lost in your relationship with work — maybe the motivation that used to be there, or a sense of purpose that's harder to access now. That loss matters. It's worth asking when it started, and what changed.",
+        question: "When did your relationship with your work start to feel different — and what was happening at that time?",
+        practiceLabel: "Micro-practice",
+        practice: "Write about a time your work felt genuinely meaningful. What made it feel that way? What would need to be present for even a small version of that to return?",
+      },
+      zh: {
+        narrative: "你與工作的關係中有某樣東西感覺枯竭或失去了——也許是曾經在的動力，或者一種現在更難觸及的目標感。那份失去很重要，值得問問它是什麼時候開始的，以及什麼改變了。",
+        question: "你與工作的關係什麼時候開始感覺不同——那時正在發生什麼？",
+        practiceLabel: "微小練習",
+        practice: "寫下你的工作感覺真正有意義的一次。是什麼讓它感覺那樣？需要什麼在場，哪怕是它的一個小版本才能回來？",
+      },
+    },
+    fear: {
+      en: {
+        narrative: "Fear is present in your work life — maybe fear of being seen as not enough, of making a mistake that matters, or of the uncertainty of what comes next. This fear is shaping your decisions more than you might realise.",
+        question: "What would you do differently at work if you weren't afraid of how it would be received?",
+        practiceLabel: "Micro-practice",
+        practice: "Identify one small action at work you've been avoiding because of fear. Just one. Write down what you're afraid would happen if you did it — and then ask if that outcome is actually likely.",
+      },
+      zh: {
+        narrative: "恐懼在你的工作生活中是在場的——也許是害怕被視為不夠好、害怕犯一個重要的錯誤，或者害怕接下來的不確定性。這份恐懼在塑造你的決定，比你意識到的更多。",
+        question: "如果你不害怕它會被如何接收，你在工作上會做什麼不同的事？",
+        practiceLabel: "微小練習",
+        practice: "找出一個你因為恐懼而一直在迴避的工作小行動。就一個。寫下如果你做了你害怕會發生什麼——然後問那個結果實際上有多可能。",
+      },
+    },
+    shame: {
+      en: {
+        narrative: "Something in your work touches a deeper sense of not being enough — a feeling that you're behind, that others have it more together, or that your struggles are a sign of failure rather than just being human. That voice is old. It's not reliable information.",
+        question: "What would you need to believe about yourself to feel genuinely settled in your work — not perfect, but enough?",
+        practiceLabel: "Micro-practice",
+        practice: "Write a list of five things you actually did well at work recently. Not the big wins — the small, quiet ones that rarely get acknowledged. Read it slowly.",
+      },
+      zh: {
+        narrative: "你工作中的某樣東西觸碰到了一種更深的不夠好的感覺——感覺自己落後了、別人更有條理，或者你的掙扎是失敗的標誌而不只是人性的一部分。那個聲音是舊的，它不是可靠的信息。",
+        question: "你需要對自己相信什麼，才能在工作中真正感到安定——不是完美，而是夠了？",
+        practiceLabel: "微小練習",
+        practice: "寫下五件你最近在工作上真正做得好的事。不是大的勝利——而是那些小的、安靜的、很少被承認的。慢慢地讀它。",
+      },
+    },
+    joy: {
+      en: {
+        narrative: "There are moments of genuine engagement and energy in your work — even if they feel distant right now. This reading asks you to pay attention to what still lights you up, and to take that seriously as data about where your energy wants to go.",
+        question: "What part of your work do you still find yourself genuinely engaged by — and are you giving it enough space?",
+        practiceLabel: "Micro-practice",
+        practice: "For one day, notice every moment at work where you feel even slightly more alive or engaged. Don't analyze — just notice. At the end of the day, write down what you noticed.",
+      },
+      zh: {
+        narrative: "你的工作中有真正投入和充滿能量的時刻——即使它們現在感覺很遙遠。這次牌陣要求你注意什麼仍然點亮你，並認真把它當作你的能量想去哪裡的數據。",
+        question: "你工作的哪個部分你仍然發現自己真正投入其中——你給了它足夠的空間嗎？",
+        practiceLabel: "微小練習",
+        practice: "有一天，注意工作中每個你感覺哪怕稍微更活著或更投入的時刻。不要分析——只是注意。在一天結束時，寫下你注意到了什麼。",
+      },
+    },
+    love: { en: { narrative: "There's a longing to feel connected to your work — to have it mean something beyond the transactional. That desire for meaning in work is real, and worth taking seriously.", question: "What would it mean for your work to feel like it genuinely matters to you — not just as output, but as expression?", practiceLabel: "Micro-practice", practice: "Write about one person your work has positively affected — directly or indirectly. Let yourself feel that it mattered." }, zh: { narrative: "有一種想要感覺與工作相連的渴望——讓它在交易之外意味著某些東西。這種在工作中尋找意義的渴望是真實的，值得認真對待。", question: "你的工作對你真正重要——不只是作為產出，而是作為表達——意味著什麼？", practiceLabel: "微小練習", practice: "寫下一個你的工作積極影響過的人——直接或間接地。讓自己感受到它是重要的。" } },
+    wonder: { en: { narrative: "Something unexpected is happening in your work — or you're realizing you don't have it as figured out as you thought. That disorientation is uncomfortable, but it's often how new directions begin.", question: "What assumption about your work or your role are you being asked to reconsider?", practiceLabel: "Micro-practice", practice: "Write three things you're uncertain about in your work right now. Then ask: which of these uncertainties is actually an invitation?" }, zh: { narrative: "你的工作中有某樣意想不到的事情正在發生——或者你意識到你對它的掌握沒有你以為的那樣。那種迷失方向的感覺不舒服，但它往往是新方向的開始。", question: "你被要求重新考慮關於你的工作或角色的什麼假設？", practiceLabel: "微小練習", practice: "寫下你工作中現在不確定的三件事。然後問：這些不確定性中哪一個其實是一個邀請？" } },
+    conflict: { en: { narrative: "There's tension between different parts of your work life — maybe between what you're doing and what you feel you should be doing, or between the demands of others and your own needs. That tension is trying to tell you something.", question: "What are the competing demands in your work right now — and which one most reflects what you actually value?", practiceLabel: "Micro-practice", practice: "Write down the thing your work asks of you that costs you the most energy. Then ask: is this cost sustainable, and what would I need to change that?" }, zh: { narrative: "你工作生活的不同部分之間有張力——也許是你正在做的和你覺得應該做的之間，或者是別人的要求和你自己的需求之間。那種張力在試圖告訴你某樣東西。", question: "你工作中現在相互競爭的要求是什麼——哪一個最能反映你真正珍視的東西？", practiceLabel: "微小練習", practice: "寫下你的工作要求你的最耗費能量的事情。然後問：這個代價是可持續的嗎，我需要改變什麼才能做到？" } },
+  },
+
+
+  finance: {
+    calm: { en: { narrative: "There's a stillness in this reading that might feel unfamiliar when it comes to money — we're rarely taught that pausing with finances can be useful. But something in you already knows what needs to shift. The quiet is not the problem. It might be the answer.", question: "What do you already know about your finances that you've been avoiding looking at directly?", practiceLabel: "Micro-practice", practice: "Spend 10 minutes writing an honest, unjudged snapshot of your current financial situation. Not to fix it — just to see it clearly." }, zh: { narrative: "這次牌陣裡有一種安靜，在財務的語境裡可能讓人感到陌生——我們很少被教導在金錢方面暫停是有用的。但你內心已經知道什麼需要改變。這份安靜不是問題，它也許是答案。", question: "關於你的財務，你已經知道什麼，卻一直在迴避直接去看？", practiceLabel: "微小練習", practice: "花十分鐘誠實、不加評判地寫下你目前財務狀況的快照。不是為了修復它——只是為了清晰地看見它。" } },
+    loss: { en: { narrative: "There's grief or depletion in this financial reading — something lost, a plan that didn't work out, or a gap between where you are and where you hoped to be. That disappointment is real and worth acknowledging before you try to fix anything.", question: "What financial hope or plan are you quietly grieving — and have you given yourself permission to feel that?", practiceLabel: "Micro-practice", practice: "Write about what you hoped your financial situation would look like by now. Don't judge it. Just let yourself acknowledge what you wanted." }, zh: { narrative: "這次財務牌陣裡有哀傷或耗竭——某樣失去的東西、一個沒有成功的計劃，或者你所在的地方和你希望在的地方之間的差距。那份失望是真實的，在你試圖修復任何事情之前值得承認。", question: "你在靜靜地哀悼什麼財務上的希望或計劃——你有沒有給自己許可去感受那個？", practiceLabel: "微小練習", practice: "寫下你希望你的財務狀況到現在是什麼樣子。不要評判它。只是讓自己承認你想要的。" } },
+    fear: { en: { narrative: "Fear is present in this financial reading — maybe a fear of scarcity, of making the wrong move, or of what money says about your worth. Our relationship with money is almost always about more than money. It's about safety, freedom, and what we believe we deserve.", question: "What does financial security mean to you — and what are you afraid would happen if you didn't have it?", practiceLabel: "Micro-practice", practice: "Write the specific fear: 'When it comes to money, I am most afraid that…' Then ask: is this fear keeping me stuck, or is it pointing to something I actually need to address?" }, zh: { narrative: "恐懼在這次財務牌陣裡是在場的——也許是對匱乏的恐懼、對做錯決定的恐懼，或者對金錢說明你的價值的恐懼。我們與金錢的關係幾乎總是關於比金錢更多的事情，它是關於安全感、自由，以及我們相信自己值得什麼。", question: "財務安全對你意味著什麼——如果你沒有它，你害怕會發生什麼？", practiceLabel: "微小練習", practice: "寫下具體的恐懼：「在金錢方面，我最害怕……」然後問：這份恐懼讓我停滯不前，還是它在指向我實際上需要處理的事情？" } },
+    anger: { en: { narrative: "There's frustration or anger in this financial reading — maybe about unfairness, about feeling behind, or about a system that doesn't seem to work in your favour. Before you act, it's worth knowing: is this anger pointing to something you can change, or something you need to grieve?", question: "What about your current financial situation feels most unfair or frustrating — and what is that telling you about what you value?", practiceLabel: "Micro-practice", practice: "Write everything that frustrates you about money right now, uncensored. Then circle the things you actually have some influence over. Start there." }, zh: { narrative: "這次財務牌陣裡有挫敗感或憤怒——也許是關於不公平、關於感覺落後，或者關於一個似乎對你不利的系統。在你行動之前，值得知道：這份憤怒在指向你可以改變的事情，還是你需要哀悼的事情？", question: "你目前財務狀況中什麼感覺最不公平或最令人沮喪——那告訴你什麼是你所珍視的？", practiceLabel: "微小練習", practice: "不加審查地寫下所有讓你對金錢感到沮喪的事情。然後圈出你實際上有一些影響力的事情。從那裡開始。" } },
+    shame: { en: { narrative: "Shame is underneath this financial reading — the quiet belief that where you are with money reflects something about your worth as a person. It doesn't. Your financial situation is a circumstance, not a verdict. You are not behind. You are exactly where your path has brought you.", question: "What story are you telling yourself about what your finances say about you — and where did that story come from?", practiceLabel: "Micro-practice", practice: "Write down one belief you hold about money that makes you feel small or ashamed. Then ask: whose voice does this sound like? Did you choose this belief, or did you inherit it?" }, zh: { narrative: "羞愧在這次財務牌陣底下——一種安靜的信念，認為你在金錢方面所在的位置反映了你作為一個人的價值。它不是。你的財務狀況是一個環境，而不是一個判決。你沒有落後，你正好在你的路徑帶你到的地方。", question: "你在告訴自己關於你的財務說明你什麼的什麼故事——那個故事從哪裡來？", practiceLabel: "微小練習", practice: "寫下一個你對金錢持有的讓你感到渺小或羞愧的信念。然後問：這聽起來像誰的聲音？這個信念是你選擇的，還是你繼承的？" } },
+    joy: { en: { narrative: "There's something in this reading that points to the relationship between money and aliveness — what you want to do, experience, or create that feels blocked by financial reality. The question isn't just 'how do I get more money' but 'what would I actually do with more freedom?'", question: "If money were less of a constraint, what would you do first — and what does that tell you about what matters most to you?", practiceLabel: "Micro-practice", practice: "Write about what financial freedom would actually look like for you — not in numbers, but in how your days would feel. Let yourself want it without editing." }, zh: { narrative: "這次牌陣裡有某樣東西指向金錢和活著的感覺之間的關係——你想做、體驗或創造的事情，感覺被財務現實所阻擋。問題不只是「我怎麼得到更多錢」，而是「有了更多自由我實際上會做什麼？」", question: "如果金錢不那麼是一個限制，你會首先做什麼——那告訴你什麼對你最重要？", practiceLabel: "微小練習", practice: "寫下財務自由對你來說實際上會是什麼樣子——不是用數字，而是用你的日子會有什麼感覺。讓自己想要它，不要編輯。" } },
+    love: { en: { narrative: "There's a thread of connection in this financial reading — perhaps the way money intersects with your closest relationships, or a longing to be more generous with the people you love. Money and love are more tangled than we admit.", question: "How does your financial situation affect the way you show up in your most important relationships?", practiceLabel: "Micro-practice", practice: "Think of one way you'd like to be more generous — with your time, money, or energy — toward someone you care about. Write down one small step." }, zh: { narrative: "這次財務牌陣裡有一條連結的線索——也許是金錢與你最親密的關係相交的方式，或者是一種渴望對你愛的人更慷慨。金錢和愛比我們承認的更加纏繞在一起。", question: "你的財務狀況如何影響你在最重要的關係中的出現方式？", practiceLabel: "微小練習", practice: "想一個你希望在對某個你在乎的人上更慷慨的方式——用你的時間、金錢或能量。寫下一個小步驟。" } },
+    wonder: { en: { narrative: "Something unexpected is happening in your financial picture — a shift you didn't plan for, or a realisation that your old approach to money may need revisiting. Confusion about finances is often confusion about values. What do you actually want money for?", question: "What assumption about money or financial security are you being asked to reconsider?", practiceLabel: "Micro-practice", practice: "Write three beliefs you hold about money. Then mark each one: did I choose this belief, or was it handed to me? Which ones still serve me?" }, zh: { narrative: "你的財務狀況裡有某樣意想不到的事情正在發生——一個你沒有計劃的轉變，或者意識到你對金錢的舊方法可能需要重新審視。對財務的困惑往往是對價值觀的困惑。你實際上想要錢做什麼？", question: "你被要求重新考慮關於金錢或財務安全的什麼假設？", practiceLabel: "微小練習", practice: "寫下你對金錢持有的三個信念。然後標記每一個：這個信念是我選擇的，還是被交給我的？哪些仍然對我有用？" } },
+    conflict: { en: { narrative: "There's tension in this financial reading — perhaps between security and freedom, between what you want and what you have, or between different values that money is caught between. That tension is asking you to get clearer on what actually matters most.", question: "What are the two competing financial priorities pulling at you — and which one most reflects your deepest values?", practiceLabel: "Micro-practice", practice: "Write 'Security' on one side of a page and 'Freedom' on the other. List what each one gives you — and what each one costs you. See where that leaves you." }, zh: { narrative: "這次財務牌陣裡有張力——也許是在安全感和自由之間，在你想要的和你擁有的之間，或者在金錢所夾在其中的不同價值觀之間。那種張力在要求你更清楚地知道什麼實際上最重要。", question: "拉著你的兩個相互競爭的財務優先事項是什麼——哪一個最能反映你最深層的價值觀？", practiceLabel: "微小練習", practice: "在紙的一側寫「安全感」，另一側寫「自由」。列出每一個給你的東西——和每一個讓你付出的代價。看看那讓你在哪裡。" } },
+  },
+
+  purpose: {
+    calm: { en: { narrative: "There's a stillness in this reading around purpose — not emptiness, but a kind of waiting. Sometimes purpose doesn't arrive through searching. It arrives when you stop running from yourself long enough to notice what's already pulling at you.", question: "What have you been drawn toward — quietly, persistently — that you keep dismissing as impractical or impossible?", practiceLabel: "Micro-practice", practice: "Sit quietly for 10 minutes with no input. Afterwards, write whatever surfaces — not what you think you should want, but what actually rose." }, zh: { narrative: "這次牌陣裡有一種關於使命的安靜——不是空虛，而是一種等待。有時候使命不是通過尋找而到來的，而是當你停止逃離自己夠長的時間，去注意什麼已經在拉著你的時候。", question: "有什麼一直在悄悄地、持續地吸引著你，而你一直以不切實際或不可能為由忽視它？", practiceLabel: "微小練習", practice: "在沒有任何輸入的情況下安靜地坐十分鐘。之後，寫下任何浮現的東西——不是你認為你應該想要的，而是真正升起的。" } },
+    loss: { en: { narrative: "There's grief in this purpose reading — for a path not taken, a version of yourself you set aside, or a sense of meaning that feels like it's slipped away. That grief is telling you something mattered. Don't rush past it to the next answer.", question: "What version of yourself or what vision for your life have you quietly let go of — and do you still want it?", practiceLabel: "Micro-practice", practice: "Write about the version of yourself you thought you'd be by now. Don't edit for realism. Just let yourself write about what you hoped for." }, zh: { narrative: "這次使命牌陣裡有哀傷——為了未走的路、一個你擱置的自己的版本，或者一種感覺像是消逝了的意義感。那份哀傷在告訴你某樣東西是重要的。不要匆匆跳過它去找下一個答案。", question: "你靜靜地放下了什麼版本的自己或對你生命的什麼願景——你仍然想要它嗎？", practiceLabel: "微小練習", practice: "寫下你以為自己到現在應該成為的樣子。不要為了現實主義而編輯。只是讓自己寫下你所希望的。" } },
+    fear: { en: { narrative: "Fear is underneath this purpose reading — the fear of choosing wrong, of committing to something and discovering it wasn't right, or of the vulnerability of admitting what you actually want. Purpose asks something brave of us: to want something out loud.", question: "What would you pursue if you weren't afraid that wanting it out loud would make the disappointment worse if it didn't work out?", practiceLabel: "Micro-practice", practice: "Write what you want your life to be about — not what it is about, but what you want. Don't send it to anyone. Just let yourself write it down fully." }, zh: { narrative: "恐懼在這次使命牌陣底下——害怕選錯、害怕承諾某件事然後發現它不對，或者承認你真正想要什麼的脆弱性。使命要求我們做一件勇敢的事：大聲地想要某樣東西。", question: "如果你不害怕大聲說出你想要的東西，萬一不成功失望會更大，你會追求什麼？", practiceLabel: "微小練習", practice: "寫下你想要你的生命關於什麼——不是它關於什麼，而是你想要的。不要發給任何人。只是讓自己完整地把它寫下來。" } },
+    anger: { en: { narrative: "There's frustration in this purpose reading — perhaps at a system that hasn't made space for what you have to offer, or at the gap between what you're doing and what you feel called to. That frustration is a signal. It's pointing toward something that matters.", question: "What feels most misaligned about your life right now — and what does that tell you about what you're actually here to do?", practiceLabel: "Micro-practice", practice: "Write a list of everything in your life that feels out of alignment. Then, for each one, ask: what would alignment look like here? Don't problem-solve — just describe it." }, zh: { narrative: "這次使命牌陣裡有挫敗感——也許是對一個沒有為你所提供的東西留出空間的系統，或者是對你正在做的事和你感到被召喚去做的事之間的差距。那份挫敗感是一個信號，它在指向某樣重要的事。", question: "你生命中現在什麼感覺最不一致——那告訴你你實際上在這裡是為了做什麼？", practiceLabel: "微小練習", practice: "列出你生命中所有感覺不一致的事情。然後，對每一個，問：這裡的一致會是什麼樣子？不要解決問題——只是描述它。" } },
+    shame: { en: { narrative: "Shame is underneath this purpose reading — a quiet belief that having a purpose, or wanting your life to mean something, is arrogant or unrealistic for someone like you. It isn't. The desire for meaning is not a luxury. It's one of the most human things there is.", question: "What do you secretly believe about yourself that makes it hard to claim that your life could be about something meaningful?", practiceLabel: "Micro-practice", practice: "Complete this sentence ten times: 'I am allowed to want…' Don't filter. Just write. See what surprises you." }, zh: { narrative: "羞愧在這次使命牌陣底下——一種安靜的信念，認為有一個使命、或者想要你的生命意味著某樣東西，對像你這樣的人來說是傲慢或不現實的。它不是。對意義的渴望不是奢侈品，而是最人性的事情之一。", question: "你私下對自己相信什麼，讓你很難主張你的生命可以關於某樣有意義的事情？", practiceLabel: "微小練習", practice: "把這個句子完成十次：「我被允許想要……」不要過濾。只是寫。看看什麼讓你感到驚訝。" } },
+    joy: { en: { narrative: "Joy is your compass in this purpose reading. The things that make you come alive — that make you lose track of time, that make you feel like yourself — are not accidents. They are directions. Purpose isn't always the grand thing. Sometimes it's just following what makes you feel real.", question: "When do you most feel like yourself — and how much of your life currently makes space for that?", practiceLabel: "Micro-practice", practice: "Write about the last time you felt fully engaged — in work, a project, a conversation, anything. What was present? What does that tell you about where your purpose lives?" }, zh: { narrative: "喜悅是你在這次使命牌陣裡的指南針。讓你充滿活力的事情——讓你忘記時間的、讓你感覺像自己的——不是偶然的，而是方向。使命不總是宏大的事情，有時候它只是跟隨讓你感覺真實的東西。", question: "你什麼時候最感覺像自己——而你目前有多少生活為此留出空間？", practiceLabel: "微小練習", practice: "寫下上一次你感到完全投入的時刻——在工作、一個項目、一次對話、任何事情裡。當時有什麼在場？那告訴你你的使命住在哪裡？" } },
+    love: { en: { narrative: "Purpose and love are intertwined in this reading — a sense that what you're here to do has something to do with other people, with contribution, with being useful or present in a way that matters. The desire to matter to someone is not small. It's one of the truest things in us.", question: "Who or what do you most want your life to have served — and are you moving toward that?", practiceLabel: "Micro-practice", practice: "Write about the impact you most want to have — not the achievement, but the feeling you want to leave in people or the world. Let yourself want it fully." }, zh: { narrative: "使命和愛在這次牌陣裡交織在一起——一種你在這裡要做的事情與其他人有關、與貢獻有關、與以一種重要的方式有用或在場有關的感覺。想要對某人重要的渴望不是小事，它是我們內心最真實的東西之一。", question: "你最希望你的生命服務於誰或什麼——你在朝那個方向移動嗎？", practiceLabel: "微小練習", practice: "寫下你最希望產生的影響——不是成就，而是你希望在人們或世界中留下的感覺。讓自己完全地想要它。" } },
+    wonder: { en: { narrative: "Something is shifting in how you understand your purpose — a direction that no longer fits, or a new pull you haven't known how to name. This kind of confusion is often the beginning of something truer. You don't need to know the destination to start moving.", question: "What has surprised you about what matters to you — something you didn't expect to care about, but do?", practiceLabel: "Micro-practice", practice: "Write five things you're curious about right now — anything. Then look at that list and ask: what do these have in common? That overlap might be a clue." }, zh: { narrative: "你對自己使命的理解正在發生某種轉變——一個不再合適的方向，或者一種你還不知道如何命名的新牽引力。這種困惑往往是某樣更真實的事情的開始。你不需要知道目的地就可以開始移動。", question: "什麼讓你對對你重要的事情感到驚訝——某樣你沒有預期自己會在乎，但你確實在乎的？", practiceLabel: "微小練習", practice: "寫下五件你現在好奇的事情——任何事情。然後看著那個清單問：這些有什麼共同點？那個重疊可能是一個線索。" } },
+    conflict: { en: { narrative: "There's a tension between two versions of purpose in this reading — perhaps between what feels safe or expected and what actually calls to you, or between serving others and honoring yourself. Both are real. The question is which one you can live with long-term.", question: "What are the two competing visions for your life — and what would it mean to choose between them?", practiceLabel: "Micro-practice", practice: "Write two paragraphs: one describing the life you'd live if you chose safety, one describing the life you'd live if you chose what calls to you. Read both. Notice which one feels more like you." }, zh: { narrative: "這次牌陣裡有兩個使命版本之間的張力——也許是在感覺安全或被期望的和真正召喚你的之間，或者是在服務他人和尊重自己之間。兩者都是真實的。問題是哪一個你可以長期與之共存。", question: "對於你的生命，相互競爭的兩個願景是什麼——在它們之間做出選擇意味著什麼？", practiceLabel: "微小練習", practice: "寫兩段：一段描述如果你選擇安全你會過的生活，一段描述如果你選擇召喚你的東西你會過的生活。讀兩段。注意哪一個感覺更像你。" } },
+  },
+
+  friendships: {
+    calm: { en: { narrative: "There's a quietness in this friendship reading — maybe a season of solitude, or a sense that your social world has settled into something smaller and simpler. That isn't always loss. Sometimes it's discernment. The question is whether the quiet feels like peace or loneliness.", question: "Is the stillness in your friendships right now a choice — or something that crept in without you noticing?", practiceLabel: "Micro-practice", practice: "Think of one person you haven't connected with in a while. Send them a single message today — not to catch up on everything, just to say you were thinking of them." }, zh: { narrative: "這次友誼牌陣裡有一種安靜——也許是一個獨處的季節，或者你的社交世界已經沉澱成了某樣更小更簡單的東西。那不總是失去，有時候它是辨別力。問題是這份安靜感覺像平靜還是孤獨。", question: "你友誼中現在的靜默是一個選擇——還是某樣在你沒有注意到的情況下悄悄出現的？", practiceLabel: "微小練習", practice: "想一個你已經有一段時間沒有聯絡的人。今天給他們發一條信息——不是為了把一切都趕上，只是說你在想他們。" } },
+    loss: { en: { narrative: "There's grief in this friendship reading — for a closeness that has shifted, a friendship that has faded, or the realisation that some connections no longer feel like home. Friendship loss is one of the least-acknowledged griefs. It is real, and it deserves to be named.", question: "What friendship are you quietly grieving — and have you let yourself feel how much it mattered?", practiceLabel: "Micro-practice", practice: "Write about a friendship that has meant a lot to you — past or present. What did it give you? What do you miss about it? Let yourself feel the fullness of it." }, zh: { narrative: "這次友誼牌陣裡有哀傷——為了一種已經改變的親密、一段已經淡去的友誼，或者意識到某些連結不再感覺像家。友誼的失去是最少被承認的哀傷之一。它是真實的，它值得被命名。", question: "你在靜靜地哀悼什麼友誼——你有沒有讓自己感受到它有多重要？", practiceLabel: "微小練習", practice: "寫下一段對你意義重大的友誼——過去的或現在的。它給了你什麼？你懷念它什麼？讓自己感受它的全部。" } },
+    fear: { en: { narrative: "Fear is underneath this friendship reading — perhaps a fear of being too much, not enough, or of reaching out and being met with silence. Our fears in friendship often echo older fears about belonging and being chosen. You are more worthy of connection than the fear is telling you.", question: "What are you most afraid would happen if you let someone see you more fully in friendship?", practiceLabel: "Micro-practice", practice: "Think of one person you'd like to be closer to. Write down what's stopping you. Then ask: is that reason protecting me, or is it just fear wearing the clothes of reason?" }, zh: { narrative: "恐懼在這次友誼牌陣底下——也許是害怕太多、不夠，或者伸出手卻遇到沉默。我們在友誼中的恐懼往往回響著關於歸屬和被選擇的更舊的恐懼。你比恐懼告訴你的更值得連結。", question: "如果你讓某人在友誼中更完整地看見你，你最害怕會發生什麼？", practiceLabel: "微小練習", practice: "想一個你希望更親近的人。寫下是什麼阻止你。然後問：那個原因在保護我，還是它只是穿著理由的衣服的恐懼？" } },
+    anger: { en: { narrative: "There's frustration or hurt in this friendship reading — something unacknowledged between you and someone, or a pattern in your friendships that keeps repeating. Anger in friendship often marks the place where we've been giving more than we've been receiving.", question: "What is it in a friendship that you feel has gone unrecognised or unbalanced — and have you said anything about it?", practiceLabel: "Micro-practice", practice: "Write about the dynamic in a friendship that bothers you most. Then ask: what would I need to say to this person to feel more honest in this relationship?" }, zh: { narrative: "這次友誼牌陣裡有挫敗感或受傷——你和某人之間未被承認的某樣東西，或者你友誼中一直在重複的模式。友誼中的憤怒往往標誌著我們給予比接受更多的地方。", question: "在一段友誼中，什麼感覺一直沒有被認可或不平衡——你有沒有說過任何關於它的話？", practiceLabel: "微小練習", practice: "寫下最讓你困擾的友誼中的動態。然後問：我需要對這個人說什麼才能在這段關係中感覺更誠實？" } },
+    shame: { en: { narrative: "Shame is underneath this friendship reading — a fear that if people really knew you, they wouldn't stay. Or perhaps a sense that you're somehow doing friendship wrong. You're not. The longing to be known and to belong is one of the most human things there is.", question: "What do you hide from your friends that you most wish you didn't have to?", practiceLabel: "Micro-practice", practice: "Write about the version of yourself you show your friends — and the version you keep private. Then ask: what would it feel like if even one friend could see both?" }, zh: { narrative: "羞愧在這次友誼牌陣底下——害怕如果人們真的認識你，他們不會留下。或者也許是一種你在某種程度上友誼做得不對的感覺。你沒有。被認識和歸屬的渴望是最人性的事情之一。", question: "你對朋友隱藏什麼，而你最希望你不必隱藏？", practiceLabel: "微小練習", practice: "寫下你向朋友展示的自己的版本——以及你保持私密的版本。然後問：如果哪怕一個朋友能看到兩個，感覺會如何？" } },
+    joy: { en: { narrative: "There's warmth and connection in this friendship reading — a reminder of what's actually there, even when life has made it feel distant. Joy in friendship is often found in the small things: the in-jokes, the ease, the being known. Notice what's already here.", question: "Who in your life genuinely makes you feel like yourself — and when did you last spend time with them?", practiceLabel: "Micro-practice", practice: "Plan one thing with someone who makes you feel good today — even something small. Don't wait for the perfect time. Just reach out." }, zh: { narrative: "這次友誼牌陣裡有溫暖和連結——提醒你真正在那裡的東西，即使生活讓它感覺遙遠。友誼中的喜悅往往在小事中被找到：那些內部笑話、那種輕鬆、那種被認識。留意已經在這裡的東西。", question: "你生命中誰真正讓你感覺像自己——你上次和他們在一起是什麼時候？", practiceLabel: "微小練習", practice: "今天計劃和一個讓你感覺良好的人做一件事——即使是很小的事。不要等待完美的時機，只要聯絡他們。" } },
+    love: { en: { narrative: "Love and connection are at the heart of this friendship reading — a deep care for the people in your life, or a longing for friendships that go deeper than the surface. You deserve friendships where you are truly known.", question: "What would a truly nourishing friendship look like for you — and how close are your current friendships to that?", practiceLabel: "Micro-practice", practice: "Think of the friend who knows you best. Write them a short note — not to send, but to yourself — about what their friendship has meant to you. Let yourself feel it." }, zh: { narrative: "愛和連結是這次友誼牌陣的核心——對你生命中的人深深的關懷，或者對比表面更深的友誼的渴望。你值得擁有你被真正認識的友誼。", question: "對你來說真正滋養的友誼是什麼樣子——你目前的友誼離那有多近？", practiceLabel: "微小練習", practice: "想一個最了解你的朋友。給他們寫一張短短的便條——不是發出去，而是給自己——關於他們的友誼對你意味著什麼。讓自己感受它。" } },
+    wonder: { en: { narrative: "Something is shifting in your friendship landscape — a connection that has surprised you, a friendship that has changed, or a realisation about what you actually need from the people in your life. Let the confusion be useful. It's pointing somewhere.", question: "What have you discovered about yourself through your friendships recently that surprised you?", practiceLabel: "Micro-practice", practice: "Write about a friendship that has changed you — for better or worse. What did it show you about yourself? What are you still carrying from it?" }, zh: { narrative: "你的友誼風景裡有某樣東西正在改變——一種讓你驚訝的連結、一段已經改變的友誼，或者意識到你實際上需要從你生命中的人那裡得到什麼。讓困惑變得有用，它在指向某個地方。", question: "你最近通過友誼發現了什麼關於自己讓你感到驚訝的事情？", practiceLabel: "微小練習", practice: "寫下一段改變了你的友誼——無論好壞。它向你展示了什麼關於你自己的事情？你仍然從它攜帶著什麼？" } },
+    conflict: { en: { narrative: "There's tension in a friendship in this reading — something unspoken, a dynamic that's shifted, or two people wanting different things from the same relationship. Conflict in friendship isn't the end. It's often where friendships either deepen or clarify.", question: "What is it that you and this friend haven't been able to say to each other — and what would change if you did?", practiceLabel: "Micro-practice", practice: "Write the thing you haven't said to the friend this is about. Don't send it yet — just write it. Then ask: what am I most afraid of if I said this?" }, zh: { narrative: "這次牌陣裡有一段友誼中的張力——某樣未說出口的東西、一種已經改變的動態，或者兩個人從同一段關係中想要不同的東西。友誼中的衝突不是終點，它往往是友誼要麼加深要麼變得清晰的地方。", question: "你和這個朋友一直無法對彼此說的是什麼——如果你說了，什麼會改變？", practiceLabel: "微小練習", practice: "寫下你還沒有對這段友誼所關於的朋友說的事情。還不要發出去——只是寫。然後問：如果我說了這個，我最害怕什麼？" } },
+  },
+
+  family: {
+    calm: { en: { narrative: "There's a quietness in this family reading — maybe a period of relative stillness, or a sense of having arrived somewhere with your family after a long season of turbulence. Rest here if you can. Not every moment with family has to be a working moment.", question: "What does peace in your family feel like — and are you letting yourself have it right now?", practiceLabel: "Micro-practice", practice: "Think of one family relationship that feels relatively okay right now. Write about what makes it feel that way. What's present that you want to protect?" }, zh: { narrative: "這次家庭牌陣裡有一種安靜——也許是一段相對平靜的時期，或者在一個漫長動盪的季節之後，感覺在家庭方面到達了某個地方。如果可以的話，在這裡休息。和家人在一起的每一刻不必都是一個努力的時刻。", question: "家庭中的平靜對你來說是什麼感覺——你現在讓自己擁有它嗎？", practiceLabel: "微小練習", practice: "想一段現在感覺相對還好的家庭關係。寫下是什麼讓它感覺那樣。什麼在場是你想要保護的？" } },
+    loss: { en: { narrative: "Grief is present in this family reading — for a relationship that has changed, someone no longer here, or the family you wished you'd had. Family grief is some of the oldest and heaviest grief there is. It's also one of the least talked about. You don't have to carry it alone.", question: "What are you grieving about your family — something lost, changed, or never quite there to begin with?", practiceLabel: "Micro-practice", practice: "Write about the family moment, person, or relationship you most miss or mourn. Let yourself say what it meant to you — without explaining or justifying it." }, zh: { narrative: "哀傷在這次家庭牌陣裡是在場的——為了一段已經改變的關係、一個不再在這裡的人，或者你希望自己擁有的家庭。家庭哀傷是存在的最古老和最沉重的哀傷之一，也是最少被談論的之一。你不必一個人攜帶它。", question: "你在哀悼你家庭的什麼——某樣失去的、改變的，或者從一開始就從未真正存在的？", practiceLabel: "微小練習", practice: "寫下你最想念或哀悼的家庭時刻、人或關係。讓自己說出它對你意味著什麼——不需要解釋或辯解它。" } },
+    fear: { en: { narrative: "Fear is underneath this family reading — perhaps a fear of repeating old patterns, of conflict that can't be resolved, or of what it would mean to truly separate yourself from dynamics that hurt you. Family fear often runs very deep, because family is where we first learned what was safe.", question: "What in your family are you most afraid of — and how much is that fear shaping your choices right now?", practiceLabel: "Micro-practice", practice: "Write the fear plainly: 'In my family, I am most afraid that…' Then ask: is this fear about what's happening now, or is it an echo of something from a long time ago?" }, zh: { narrative: "恐懼在這次家庭牌陣底下——也許是害怕重複舊的模式、害怕無法解決的衝突，或者害怕真正從傷害你的動態中分離意味著什麼。家庭的恐懼往往根植很深，因為家庭是我們第一次學到什麼是安全的地方。", question: "你對家庭最害怕什麼——那種恐懼現在在多大程度上塑造你的選擇？", practiceLabel: "微小練習", practice: "直白地寫下恐懼：「在我的家庭裡，我最害怕……」然後問：這份恐懼是關於現在正在發生的事，還是它是很久以前某件事的回響？" } },
+    anger: { en: { narrative: "Anger is present in this family reading — something that has gone unacknowledged, an old wound that hasn't fully healed, or a dynamic that keeps asking you to be smaller than you are. Family anger is some of the most complicated anger there is. Be gentle with yourself as you hold it.", question: "What is the thing in your family that you have never fully been able to say — and what would it mean to say it, even just to yourself?", practiceLabel: "Micro-practice", practice: "Write the letter you'll never send — to a family member, to your family as a whole, or to a version of your childhood. Say everything. Don't send it. Just let it be said." }, zh: { narrative: "憤怒在這次家庭牌陣裡是在場的——某樣一直沒有被承認的東西、一個沒有完全癒合的舊傷口，或者一種不斷要求你比你本來更小的動態。家庭憤怒是存在的最複雜的憤怒之一。在你承載它的時候對自己溫柔。", question: "在你的家庭裡，你從來沒有完全能夠說出的東西是什麼——說出它，哪怕只是對自己，意味著什麼？", practiceLabel: "微小練習", practice: "寫那封你永遠不會發出去的信——給一個家庭成員、給整個家庭，或者給童年的某個版本的你。說一切。不要發出去。只是讓它被說出。" } },
+    shame: { en: { narrative: "Shame is underneath this family reading — perhaps about your family, about your role in it, or about patterns you've carried that you wish you hadn't. The things we carry from family are rarely our fault. But they are ours to tend to now.", question: "What do you believe your family history says about you — and is that belief actually true?", practiceLabel: "Micro-practice", practice: "Write about one pattern you inherited from your family that you wish you could change. Then ask: am I changing it? And if not — what would one small step toward change look like?" }, zh: { narrative: "羞愧在這次家庭牌陣底下——也許是關於你的家庭、關於你在其中的角色，或者關於你攜帶的你希望沒有攜帶的模式。我們從家庭攜帶的東西很少是我們的錯，但它們現在是我們要照料的。", question: "你相信你的家庭歷史說明你什麼——那個信念實際上是真的嗎？", practiceLabel: "微小練習", practice: "寫下一個你從家庭繼承的你希望可以改變的模式。然後問：我在改變它嗎？如果沒有——一個朝向改變的小步驟會是什麼樣子？" } },
+    joy: { en: { narrative: "There's warmth in this family reading — a reminder of what's good, what's held, what's been worth it. Family joy is sometimes quiet: a shared meal, an old joke, the comfort of being known by people who have always known you. Notice what's actually here.", question: "What do you genuinely love about your family — even if it exists alongside things that are hard?", practiceLabel: "Micro-practice", practice: "Write about a family memory that makes you smile — even a small one. What was present in that moment? Let yourself rest in it for a minute." }, zh: { narrative: "這次家庭牌陣裡有溫暖——提醒你什麼是好的、什麼被持有、什麼是值得的。家庭的喜悅有時候是安靜的：一頓共享的餐、一個舊的笑話、被一直認識你的人認識的舒適。留意真正在這裡的東西。", question: "你真正喜歡你的家庭什麼——即使它與困難的東西並存？", practiceLabel: "微小練習", practice: "寫下一段讓你微笑的家庭記憶——即使是一個小的。那個時刻有什麼在場？讓自己在其中休息一分鐘。" } },
+    love: { en: { narrative: "Love is at the heart of this family reading — and love in family is complicated, because it often comes alongside difficulty, history, and things that haven't been resolved. You can love your family and also be hurt by them. Both can be true at once.", question: "How do you want to love your family — and is the way you're currently showing up in that relationship the way you'd choose?", practiceLabel: "Micro-practice", practice: "Think of one family member you want to feel closer to. Write about what connection with them would look like — not what it is, but what you'd want it to be." }, zh: { narrative: "愛是這次家庭牌陣的核心——家庭中的愛是複雜的，因為它往往伴隨著困難、歷史和尚未解決的事情。你可以愛你的家庭，同時也被他們傷害。兩者可以同時是真的。", question: "你想如何愛你的家庭——而你目前在那段關係中的出現方式是你會選擇的方式嗎？", practiceLabel: "微小練習", practice: "想一個你想感覺更親近的家庭成員。寫下與他們連結會是什麼樣子——不是它是什麼，而是你希望它是什麼。" } },
+    wonder: { en: { narrative: "Something is shifting in your family dynamic — a relationship that is changing, a realisation you're arriving at, or a new understanding of something old. Family is one of the places we do the most growing — even when it doesn't feel that way.", question: "What are you seeing about your family — or your role in it — that you couldn't see before?", practiceLabel: "Micro-practice", practice: "Write about one family dynamic from your childhood. Then write about the same dynamic as you see it now, with the understanding you have today. Notice what's different." }, zh: { narrative: "你的家庭動態裡有某樣東西正在改變——一段正在改變的關係、一個你正在到達的意識，或者對某樣舊事物的新理解。家庭是我們成長最多的地方之一——即使它感覺不是那樣。", question: "你現在看到了關於你的家庭——或者你在其中的角色——什麼以前看不到的東西？", practiceLabel: "微小練習", practice: "寫下童年時的一個家庭動態。然後用你今天的理解寫下你現在看到的同樣的動態。注意什麼是不同的。" } },
+    conflict: { en: { narrative: "There's conflict in this family reading — something unresolved, a recurring tension, or two people pulling in different directions. Family conflict is rarely just about the surface issue. Underneath it is almost always something about belonging, recognition, or love.", question: "What is the conflict in your family really about — beneath what it looks like on the surface?", practiceLabel: "Micro-practice", practice: "Write about the family conflict from the other person's perspective — not to excuse them, but to understand what they might be feeling or needing. See if it changes anything." }, zh: { narrative: "這次家庭牌陣裡有衝突——某樣未解決的事情、一種反覆出現的張力，或者兩個人往不同方向拉。家庭衝突很少只是關於表面問題，在它底下幾乎總是關於歸屬、認可或愛的某樣東西。", question: "你家庭的衝突真正是關於什麼——在它表面看起來的樣子底下？", practiceLabel: "微小練習", practice: "從另一個人的角度寫家庭衝突——不是為了原諒他們，而是為了理解他們可能在感受或需要什麼。看看它是否改變了什麼。" } },
+  },
+
+  health: {
+    calm: { en: { narrative: "There's a stillness in this health reading — perhaps a moment of relative balance, or a quieting after a period of difficulty with your body or mind. Rest is not the same as avoidance. Sometimes the most healing thing is to simply let yourself be still.", question: "What does your body feel like right now — underneath the surface, beneath what you usually report when asked?", practiceLabel: "Micro-practice", practice: "Spend 5 minutes doing a slow body scan — from your head to your feet. Don't try to fix anything. Just notice. Then write down what you observed." }, zh: { narrative: "這次健康牌陣裡有一種安靜——也許是一個相對平衡的時刻，或者在與你的身體或心靈的一段困難之後的平靜。休息不等於迴避。有時候最療癒的事情就是讓自己安靜下來。", question: "你的身體現在感覺如何——在表面底下，在你被問到時通常報告的底下？", practiceLabel: "微小練習", practice: "花五分鐘做一個緩慢的身體掃描——從頭到腳。不要試圖修復任何事情。只是留意。然後寫下你觀察到的。" } },
+    loss: { en: { narrative: "Grief is present in this health reading — for something your body once could do, for a season of health that has passed, or for the gap between how you want to feel and how you actually feel. The body keeps score, and so does the heart.", question: "What have you lost or given up in relation to your health — and have you allowed yourself to grieve that?", practiceLabel: "Micro-practice", practice: "Write a letter to your body — not with demands or criticism, but with honesty. What do you want to say to it? What do you think it wants to say to you?" }, zh: { narrative: "哀傷在這次健康牌陣裡是在場的——為了你的身體曾經能做的某樣事情、為了一個已經過去的健康季節，或者為了你想要感覺的樣子和你實際感覺的樣子之間的差距。身體記分，心也記分。", question: "你在健康方面失去或放棄了什麼——你有沒有允許自己哀悼那個？", practiceLabel: "微小練習", practice: "給你的身體寫一封信——不帶要求或批評，而是帶著誠實。你想對它說什麼？你認為它想對你說什麼？" } },
+    fear: { en: { narrative: "Fear is running through this health reading — perhaps about what a symptom might mean, about the future of your body, or about how much control you actually have. Our fears about health often touch our deepest fears about mortality and loss of self.", question: "What are you most afraid of when it comes to your health — and is there anything you've been avoiding knowing?", practiceLabel: "Micro-practice", practice: "Name the specific fear: 'When it comes to my health, I am most afraid that…' Then ask: is this fear something I need to act on, or something I need to sit with?" }, zh: { narrative: "恐懼在這次健康牌陣裡流動——也許是關於某個症狀可能意味著什麼、關於你身體的未來，或者關於你實際上有多少控制權。我們對健康的恐懼往往觸碰到我們對死亡和失去自我的最深層恐懼。", question: "說到健康，你最害怕什麼——有沒有什麼你一直在迴避知道的？", practiceLabel: "微小練習", practice: "命名具體的恐懼：「說到我的健康，我最害怕……」然後問：這份恐懼是我需要採取行動的事情，還是我需要靜靜坐在其中的事情？" } },
+    anger: { en: { narrative: "There's frustration or anger in this health reading — perhaps at your body for not cooperating, at a system that hasn't helped you, or at how much of your life health concerns have consumed. That anger is valid. Your body and your situation deserve better than you've had to navigate.", question: "What feels most unfair or frustrating about your health situation right now — and what does that tell you about what you need?", practiceLabel: "Micro-practice", practice: "Write everything that frustrates you about your health, uncensored. Don't soften it. Then read it back and ask: what is this anger asking me to do differently?" }, zh: { narrative: "這次健康牌陣裡有挫敗感或憤怒——也許是對你的身體不合作、對一個沒有幫助你的系統，或者對健康問題消耗了你多少生活感到憤怒。那份憤怒是合理的。你的身體和你的情況值得比你不得不應對的更好的。", question: "關於你現在的健康狀況，什麼感覺最不公平或最令人沮喪——那告訴你你需要什麼？", practiceLabel: "微小練習", practice: "不加審查地寫下所有讓你對健康感到沮喪的事情。不要軟化它。然後讀回去問：這份憤怒在要求我做什麼不同的事？" } },
+    shame: { en: { narrative: "Shame is underneath this health reading — a belief that your body is somehow wrong, that you've caused your own suffering, or that you should be handling this better. You didn't choose the body you have or everything it carries. Compassion is not something you have to earn here.", question: "What do you believe your health situation says about you — and is that belief kind, or is it borrowed from someone else's voice?", practiceLabel: "Micro-practice", practice: "Write about your body the way you'd write about someone you deeply love who was struggling. Use the same language you'd use for them. Then read it back as if it were about you." }, zh: { narrative: "羞愧在這次健康牌陣底下——一種信念認為你的身體在某種程度上是錯的、你造成了自己的痛苦，或者你應該更好地處理這件事。你沒有選擇你擁有的身體或它攜帶的一切。悲憫不是你在這裡必須贏得的東西。", question: "你相信你的健康狀況說明你什麼——那個信念是善意的，還是它是從別人的聲音借來的？", practiceLabel: "微小練習", practice: "像你寫一個你深深愛的正在掙扎的人那樣寫你的身體。用你會為他們使用的同樣語言。然後把它讀回來，好像它是關於你的。" } },
+    joy: { en: { narrative: "There's something in this health reading that points toward aliveness — toward what your body is still capable of, toward moments of physical ease or pleasure that exist even now. The body, even when struggling, is capable of moments of grace. Notice them.", question: "What does your body enjoy — even something small — that you haven't been giving it enough of?", practiceLabel: "Micro-practice", practice: "Do one thing today that your body actually enjoys — not what you think it should enjoy, but what genuinely feels good. Movement, rest, food, touch, sunlight. Just one thing." }, zh: { narrative: "這次健康牌陣裡有某樣東西指向活著的感覺——指向你的身體仍然有能力做的事情、即使是現在也存在的身體輕鬆或愉悅的時刻。身體，即使在掙扎，也有能力有恩典的時刻。留意它們。", question: "你的身體喜歡什麼——即使是很小的事情——而你一直沒有給它足夠的？", practiceLabel: "微小練習", practice: "今天做一件你的身體實際上喜歡的事——不是你認為它應該喜歡的，而是真正感覺好的東西。運動、休息、食物、觸摸、陽光。就一件事。" } },
+    love: { en: { narrative: "There's a tenderness in this health reading — a thread of care, either toward your own body or toward someone whose health you're concerned about. Health is one of the places where love becomes very concrete: in the small acts of showing up, of taking care, of being present.", question: "How are you showing up for yourself — or for someone you love — in terms of health right now?", practiceLabel: "Micro-practice", practice: "Write about one small act of care you could offer your body today. Not a big health overhaul — just one gentle thing. Then do it." }, zh: { narrative: "這次健康牌陣裡有一種溫柔——一條關懷的線索，無論是對你自己的身體還是對你擔心其健康的某人。健康是愛變得非常具體的地方之一：在那些小小的出現、照料、在場的行動中。", question: "在健康方面，你現在如何為自己——或為你愛的人——出現？", practiceLabel: "微小練習", practice: "寫下你今天可以給你的身體提供的一個小小的關懷行動。不是一個大的健康大修——只是一件溫柔的事情。然後去做它。" } },
+    wonder: { en: { narrative: "Something is shifting in your understanding of your health — a new symptom, a diagnosis, a recovery that's surprising you, or simply a body that is behaving differently than you expected. The body is always trying to tell us something. The question is whether we're listening.", question: "What is your body currently trying to tell you that you haven't fully listened to yet?", practiceLabel: "Micro-practice", practice: "Sit quietly and ask your body: what do you need right now that I haven't been giving you? Don't filter the answer. Write down the first thing that comes." }, zh: { narrative: "你對健康的理解裡有某樣東西正在改變——一個新的症狀、一個診斷、一個讓你感到驚訝的恢復，或者只是一個行為與你預期不同的身體。身體總是在試圖告訴我們某樣東西。問題是我們是否在聽。", question: "你的身體目前在試圖告訴你什麼，是你還沒有完全傾聽的？", practiceLabel: "微小練習", practice: "安靜地坐下，問你的身體：你現在需要什麼，是我一直沒有給你的？不要過濾答案。寫下最先浮現的東西。" } },
+    conflict: { en: { narrative: "There's tension in this health reading — perhaps between what your body needs and what your life demands, between wanting to feel better and not knowing how, or between different parts of you that have different ideas about what health means.", question: "What is the tension in your relationship with your health right now — and which side of it is asking for more of your attention?", practiceLabel: "Micro-practice", practice: "Write about what your body needs versus what your schedule or life is currently giving it. Then identify one small shift — just one — that would bring those a little closer together." }, zh: { narrative: "這次健康牌陣裡有張力——也許是在你的身體需要什麼和你的生活要求什麼之間，在想要感覺更好和不知道如何做之間，或者在對健康意味著什麼有不同想法的你的不同部分之間。", question: "你與健康的關係中現在的張力是什麼——它的哪一側在要求你更多的注意？", practiceLabel: "微小練習", practice: "寫下你的身體需要什麼對比你的日程或生活目前給它什麼。然後找出一個小的轉變——就一個——會讓那兩者更靠近一點。" } },
+  },
+
+  other: {
+    calm: {
+      en: {
+        narrative: "There's a quietness in this reading that might feel unfamiliar given what you're navigating. Something in you is settling — not from giving up, but from finding a kind of ground beneath the noise. That steadiness is worth trusting.",
+        question: "What becomes possible when you stop trying to resolve this — and simply let yourself be in it?",
+        practiceLabel: "Micro-practice",
+        practice: "Find somewhere quiet. Breathe slowly for two minutes. Ask your body — not your mind — what it needs right now. Write down whatever comes.",
+      },
+      zh: {
+        narrative: "這次牌陣裡有一種安靜，考慮到你正在應對的事情，可能感覺不熟悉。你內心有某樣東西在沉澱——不是因為放棄，而是在噪音底下找到了某種根基。那份穩定值得信任。",
+        question: "當你停止試圖解決這件事——只是讓自己在其中——什麼變得可能？",
+        practiceLabel: "微小練習",
+        practice: "找一個安靜的地方。緩慢呼吸兩分鐘。問你的身體——不是你的頭腦——現在需要什麼。寫下任何浮現的東西。",
+      },
+    },
+    loss: {
+      en: {
+        narrative: "There's grief here — something that was, that is no longer, or that you're realising may not arrive. Loss shows up in so many quiet ways: in the gap between what we hoped for and what is. That gap is worth sitting with, not rushing past.",
+        question: "What are you in the process of letting go of right now — and what part of you is still holding on?",
+        practiceLabel: "Micro-practice",
+        practice: "Write a short goodbye — to something you're releasing. It doesn't have to be final. It just has to be honest.",
+      },
+      zh: {
+        narrative: "這裡有哀傷——某樣曾經存在、現在不再存在的東西，或者你意識到可能不會到來的東西。失去以如此多安靜的方式出現：在我們所希望的和現實之間的差距裡。那個差距值得靜靜地坐在其中，而不是匆匆跳過。",
+        question: "你現在正在放手的過程中有什麼——你的哪個部分還在抓著？",
+        practiceLabel: "微小練習",
+        practice: "寫一個簡短的告別——給你正在釋放的某樣東西。它不必是最終的，只需要是誠實的。",
+      },
+    },
+    fear: {
+      en: {
+        narrative: "Fear is underneath this — a quiet hum of what might happen, what could go wrong, or what you might lose. Before it grows louder, it's worth looking at it directly. Fear named is always less overwhelming than fear left in the dark.",
+        question: "What specifically are you afraid of — and if that thing happened, what would you actually do?",
+        practiceLabel: "Micro-practice",
+        practice: "Write your fear down plainly. Then write three things you've navigated before that you didn't think you could. Remind yourself of your own evidence.",
+      },
+      zh: {
+        narrative: "這底下有恐懼——一種可能發生什麼、可能出什麼問題、或者你可能失去什麼的安靜嗡嗡聲。在它變得更響之前，值得直接看著它。被命名的恐懼總是比留在黑暗中的恐懼更不讓人不知所措。",
+        question: "你具體在害怕什麼——如果那件事發生了，你實際上會怎麼做？",
+        practiceLabel: "微小練習",
+        practice: "直白地寫下你的恐懼。然後寫三件你以前覺得自己不能應對但應對了的事情。提醒自己你自己的證據。",
+      },
+    },
+    anger: {
+      en: {
+        narrative: "There's fire in this reading — something that feels wrong, unfair, or unresolved. Anger often arrives when a boundary has been crossed or a value has been violated. Before you act on it, it's worth asking: what is this anger protecting?",
+        question: "What boundary or value is at the centre of what's making you angry — and what would it mean to honour it?",
+        practiceLabel: "Micro-practice",
+        practice: "Write it out, unfiltered. Let the anger speak on paper first. Then, when it's quieter, read it back and ask: what does this tell me about what I actually care about?",
+      },
+      zh: {
+        narrative: "這次牌陣裡有火——某樣感覺不對、不公平或未解決的東西。憤怒往往在界限被越過或價值觀被侵犯時到來。在你採取行動之前，值得問問：這份憤怒在保護什麼？",
+        question: "在讓你憤怒的事情核心的界限或價值觀是什麼——尊重它對你來說意味著什麼？",
+        practiceLabel: "微小練習",
+        practice: "不加過濾地寫出來。先讓憤怒在紙上說話。然後，當它安靜一些了，讀回去問：這告訴我我真正在乎什麼？",
+      },
+    },
+    shame: {
+      en: {
+        narrative: "There's something here that touches your sense of worth — a quiet voice that says you should be further along, doing better, or handling this differently. That voice is old, and it has been wrong before. This reading asks you to look at the story you're telling yourself.",
+        question: "What would you do differently about this if you genuinely believed you were enough — exactly as you are right now?",
+        practiceLabel: "Micro-practice",
+        practice: "Write the harshest thing you've said to yourself about this situation. Then rewrite it as if you were saying it to someone you deeply care about instead.",
+      },
+      zh: {
+        narrative: "這裡有某樣東西觸碰到了你的自我價值感——一個安靜的聲音說你應該走得更遠、做得更好、或者以不同的方式處理這件事。那個聲音是舊的，它以前錯過。這次牌陣要求你看看你在告訴自己的故事。",
+        question: "如果你真正相信你已經夠了——就是現在這樣的你——關於這件事你會做什麼不同的事？",
+        practiceLabel: "微小練習",
+        practice: "寫下你對自己說過的關於這個情況最嚴苛的話。然後把它改寫成好像你在對你深深在乎的人說它一樣。",
+      },
+    },
+    joy: {
+      en: {
+        narrative: "Even in the middle of what you're navigating, there's something here that points toward aliveness — toward what still matters, what still sparks something in you. Don't dismiss it. Moments of joy in hard seasons are not distractions. They're directions.",
+        question: "What still genuinely lights you up — even now, even in the middle of this?",
+        practiceLabel: "Micro-practice",
+        practice: "Do one thing today that brings you even a small amount of genuine pleasure. Not as a reward — as a necessity. Then notice how you feel after.",
+      },
+      zh: {
+        narrative: "即使在你正在應對的事情中間，這裡也有某樣東西指向活著的感覺——指向什麼仍然重要、什麼仍然在你心中激起某些東西。不要忽視它。困難季節中的喜悅時刻不是干擾，而是方向。",
+        question: "什麼仍然真正點亮你——即使是現在，即使在這一切中間？",
+        practiceLabel: "微小練習",
+        practice: "今天做一件給你帶來哪怕一點點真正快樂的事。不是作為獎勵——而是作為必需品。然後注意之後你的感覺。",
+      },
+    },
+    love: {
+      en: {
+        narrative: "There's a thread of connection and belonging running through this reading — a longing to feel less alone in what you're carrying, or to be seen more fully. Sometimes what we're navigating externally is also a quiet longing for more depth in our connections.",
+        question: "Who in your life could you be more honest with about what you're actually going through?",
+        practiceLabel: "Micro-practice",
+        practice: "Reach out to one person today — not to ask for advice, just to say: 'I've been going through something and I haven't talked about it much.' See what happens.",
+      },
+      zh: {
+        narrative: "這次牌陣裡有一條連結和歸屬的線索——一種在你承載的事情中感覺不那麼孤單的渴望，或者被更完整地看見。有時候我們在外在應對的事情，也是一種對我們連結中更多深度的安靜渴望。",
+        question: "你生命中誰是你可以對你真正正在經歷的事情更誠實的人？",
+        practiceLabel: "微小練習",
+        practice: "今天聯絡一個人——不是為了尋求建議，只是說：「我最近在經歷一些事情，我沒有怎麼談論過它。」看看會發生什麼。",
+      },
+    },
+    wonder: {
+      en: {
+        narrative: "Something has shifted or surprised you — and you're still finding your footing. The uncertainty you're in is real. But confusion is often the honest response to complexity, not a sign something is wrong with you.",
+        question: "What don't you know yet that you're putting pressure on yourself to figure out right now?",
+        practiceLabel: "Micro-practice",
+        practice: "Write 'I don't know yet, and that's okay' at the top of a page. Then list five things you're uncertain about. Read it back. Notice if anything feels lighter.",
+      },
+      zh: {
+        narrative: "有某樣東西改變了或讓你感到驚訝——你還在尋找立足點。你所在的不確定性是真實的。但困惑往往是對複雜性的誠實回應，而不是說明你有什麼問題。",
+        question: "你還不知道的什麼，是你現在給自己壓力要弄清楚的？",
+        practiceLabel: "微小練習",
+        practice: "在一頁的頂部寫上「我還不知道，那是可以的」。然後列出五件你不確定的事。讀回去。注意是否有任何東西感覺輕了一點。",
+      },
+    },
+    conflict: {
+      en: {
+        narrative: "There's a pull in different directions — two truths that feel incompatible, or a decision that doesn't have a clean answer. The tension you're feeling isn't something to eliminate. It's something to sit with until one direction becomes clearer than the other.",
+        question: "What are the two things pulling at you — and what does each one represent about what you most deeply value?",
+        practiceLabel: "Micro-practice",
+        practice: "Write each option or direction on a separate piece of paper. Hold each one for a moment and notice what your body does. Tension, expansion, relief — notice, don't judge.",
+      },
+      zh: {
+        narrative: "有一種被往不同方向拉的感覺——兩個感覺不相容的真相，或者一個沒有乾淨答案的決定。你感受到的張力不是需要消除的東西，而是需要靜靜坐在其中，直到一個方向比另一個更清晰。",
+        question: "拉著你的兩件事是什麼——每一件各代表你最深層地珍視的什麼？",
+        practiceLabel: "微小練習",
+        practice: "把每個選項或方向寫在一張單獨的紙上。握著每一張停一下，注意你的身體有什麼反應。張力、擴展、解脫——注意，不要評判。",
+      },
+    },
+  },
+};
+
+function detectDominantCluster(cards) {
+  const counts = {};
+  cards.forEach(card => {
+    const cluster = CLUSTER_MAP[card.family] || 'other';
+    counts[cluster] = (counts[cluster] || 0) + 1;
+  });
+  // return cluster with highest count; tie → first encountered
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function getIntentionKey() {
+  if (!selectedIntention) return 'other';
+  return selectedIntention.key; // relationship | career | finance | purpose | friendships | family | health | other
+}
+
 function buildNarrativePanel() {
   const t = UI[lang];
   const row = document.getElementById('mini-cards-row');
@@ -676,88 +1292,62 @@ function buildNarrativePanel() {
     </div>`;
   }).join('');
 
-  const textEl = document.getElementById('narrative-text');
-  textEl.innerHTML = `<div class="loading-pulse"><div class="pulse-dots"><span></span><span></span><span></span></div>${t.narrativeLoading}</div>`;
   document.getElementById('narrative-panel').classList.add('visible');
   setTimeout(() => document.getElementById('narrative-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
 }
 
-async function streamNarrative() {
+function streamNarrative() {
   const t = UI[lang];
-  const positions = t.positions5;
-  const cardList = drawnCards.map((c, i) => `${positions[i]}: ${c[lang].name} (${c[lang].theme})`).join('\n');
+  const intentionKey = getIntentionKey();
+  const cluster = detectDominantCluster(drawnCards);
 
-  // Build intention context
-  let intentionContext = '';
-  if (selectedIntention) {
-    if (selectedIntention.key === 'other' && selectedIntention.custom) {
-      intentionContext = selectedIntention.custom;
-    } else if (selectedIntention.key !== 'other') {
-      intentionContext = selectedIntention.label;
-    }
+  // Resolve reading — fall back to 'other' if combination not yet written
+  const intentionReadings = READINGS[intentionKey] || READINGS['other'];
+  const reading = intentionReadings[cluster] || intentionReadings['loss'] || Object.values(intentionReadings)[0];
+  const r = reading[lang];
+
+  // Show cluster badge
+  const clusterMeta = CLUSTER_META[cluster];
+  const badgeEl = document.getElementById('cluster-badge');
+  const badgeDot = document.getElementById('cluster-badge-dot');
+  const badgeLabel = document.getElementById('cluster-badge-label');
+  if (clusterMeta) {
+    badgeDot.style.background = clusterMeta.color;
+    badgeLabel.textContent = clusterMeta[lang];
+    badgeEl.style.display = 'inline-flex';
   }
 
-  const systemPrompt = lang === 'zh'
-    ? `你是surrender.diaries的療癒引導者。語氣：像一個已經走過這段路的朋友，溫暖、貼地、不說教、不硬推。說出那些「大家都有但沒人說」的感受。絕對不要列清單，不要逐張解釋牌卡，不要說「你的牌陣顯示」。用繁體中文。`
-    : `You are the healing guide for surrender.diaries. Tone: warm, grounded, like a friend who has walked this path — never preachy, never lists. Speak to feelings people have but rarely name. Never say "your spread shows" or explain cards mechanically.`;
-
-  const userPrompt = lang === 'zh'
-    ? `這個人抽到了五張牌：\n${cardList}\n${intentionContext ? `他們今天想探索的是：「${intentionContext}」\n` : ''}
-請針對他們的意圖，把五張牌編織成一段統一的解讀。100-150字。感受牌卡之間的關係和張力，並把解讀連結到他們的意圖主題。以一個溫柔的觀察開始，不要說套語。用繁體中文。`
-    : `This person drew five cards:\n${cardList}\n${intentionContext ? `Their focus today: "${intentionContext}"\n` : ''}
-Weave all five cards into one unified reading, connected to their stated focus. 100-150 words. Feel the tension and relationship between cards and tie it to their intention. Open with a gentle observation, no clichés, no card-by-card breakdown.`;
-
+  // Typewriter the narrative
   const textEl = document.getElementById('narrative-text');
-  textEl.innerHTML = '';
+  textEl.textContent = '';
   textEl.classList.add('streaming');
 
-  try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 300,
-        stream: true,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }]
-      })
-    });
+  let i = 0;
+  const text = r.narrative;
+  function typeNext() {
+    if (i < text.length) {
+      textEl.textContent += text[i++];
+      setTimeout(typeNext, 14);
+    } else {
+      textEl.classList.remove('streaming');
+      // Show question
+      const qEl = document.getElementById('narrative-question');
+      const qText = document.getElementById('narrative-question-text');
+      qText.textContent = r.question;
+      qEl.style.display = 'block';
+      // Show practice
+      const pEl = document.getElementById('narrative-practice');
+      const pLabel = document.getElementById('narrative-practice-label');
+      const pText = document.getElementById('narrative-practice-text');
+      pLabel.textContent = r.practiceLabel;
+      pText.textContent = r.practice;
+      pEl.style.display = 'block';
 
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop();
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const data = line.slice(6);
-          if (data === '[DONE]') continue;
-          try {
-            const json = JSON.parse(data);
-            if (json.type === 'content_block_delta' && json.delta?.text) {
-              textEl.textContent += json.delta.text;
-            }
-          } catch {}
-        }
-      }
+      showPostActions();
+      trackReading();
     }
-    textEl.classList.remove('streaming');
-    showPostActions();
-
-    // track in localStorage
-    trackReading();
-
-  } catch (err) {
-    textEl.classList.remove('streaming');
-    textEl.textContent = t.guidanceError;
-    showPostActions();
   }
+  typeNext();
 }
 
 // ─────────────────────────────────────────
