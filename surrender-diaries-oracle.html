@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>surrender.diaries — 療癒牌卡</title>
+<meta name="description" content="一個溫柔的空間，幫你探索內心正在承載的重量。抽一張牌，開始吧。">
+<meta property="og:title" content="surrender.diaries — 療癒牌卡">
+<meta property="og:description" content="不是給你答案。是幫你問出更好的問題——問你自己。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --dark-green: #294908; --sage: #A8B69A; --yellow: #F6E9B3;
+  --cream: #FAF6EC; --off-white: #F5F0E8;
+  --text-dark: #1E2D08; --text-mid: #4A5E30; --text-light: #7A8C6A;
+  --border: rgba(41,73,8,0.12);
+  --serif: 'Playfair Display','Noto Serif TC',Georgia,serif;
+  --sans: 'DM Sans','Noto Sans TC',system-ui,sans-serif;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--cream); color: var(--text-dark); font-family: var(--sans); font-weight: 300; min-height: 100vh; overflow-x: hidden; }
+.page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+.container { width: 100%; max-width: 680px; margin: 0 auto; padding: 0 24px; }
+
+/* LANG BAR */
+.lang-bar { position: fixed; top: 16px; right: 20px; z-index: 100; display: flex; gap: 2px; background: rgba(250,246,236,0.92); border: 0.5px solid var(--border); border-radius: 20px; padding: 4px 6px; backdrop-filter: blur(8px); }
+.lang-btn { font-family: var(--sans); font-size: 11px; padding: 4px 10px; border-radius: 14px; border: none; background: transparent; color: var(--text-light); cursor: pointer; transition: all .18s; letter-spacing: .06em; }
+.lang-btn.active { background: var(--dark-green); color: var(--yellow); }
+
+/* HEADER */
+header { padding: 40px 0 0; text-align: center; }
+.brand-mark { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--text-light); margin-bottom: 32px; }
+.brand-mark::before, .brand-mark::after { content: '✦'; font-size: 8px; color: var(--sage); }
+.hero { padding: 0 0 40px; }
+.hero-eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--text-light); margin-bottom: 14px; }
+.hero-title { font-family: var(--serif); font-size: clamp(28px, 6vw, 48px); font-weight: 400; line-height: 1.2; color: var(--dark-green); margin-bottom: 16px; }
+.hero-title em { font-style: italic; color: var(--text-mid); }
+.hero-sub { font-size: 15px; font-weight: 300; color: var(--text-mid); line-height: 1.8; max-width: 420px; margin: 0 auto; }
+
+/* DIVIDER */
+.sparkle-divider { display: flex; align-items: center; gap: 12px; margin: 0 0 32px; }
+.sparkle-divider::before, .sparkle-divider::after { content: ''; flex: 1; height: .5px; background: var(--border); }
+.sparkle-divider span { font-size: 14px; color: var(--sage); letter-spacing: 4px; }
+
+/* INTRO */
+#intro-section { padding-bottom: 48px; }
+.question-label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-light); margin-bottom: 10px; display: block; }
+
+/* INTENTION BUTTONS */
+.intention-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+@media(max-width:440px) { .intention-grid { grid-template-columns: 1fr; } }
+.intention-chip { padding: 11px 14px; border-radius: 10px; border: 0.5px solid var(--border); background: rgba(255,255,255,0.5); cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 300; color: var(--text-mid); text-align: left; transition: all .18s; line-height: 1.4; }
+.intention-chip:hover { background: rgba(255,255,255,0.9); border-color: var(--sage); }
+.intention-chip.selected { background: var(--dark-green); border-color: var(--dark-green); color: var(--yellow); }
+.intention-chip .chip-icon { font-size: 16px; display: block; margin-bottom: 3px; }
+.intention-chip .chip-label { font-weight: 400; display: block; }
+.other-input-wrap { display: none; margin-bottom: 20px; }
+.other-input-wrap.visible { display: block; }
+.other-input { width: 100%; border: 0.5px solid var(--border); border-radius: 10px; background: rgba(255,255,255,.6); padding: 11px 14px; font-family: var(--sans); font-size: 14px; font-weight: 300; color: var(--text-dark); outline: none; transition: border-color .2s; }
+.other-input:focus { border-color: var(--sage); }
+
+.spread-chooser { display: flex; gap: 10px; margin-bottom: 20px; }
+.spread-btn { flex: 1; padding: 12px 10px; border-radius: 10px; border: 0.5px solid var(--border); background: rgba(255,255,255,.5); cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 300; color: var(--text-mid); text-align: center; line-height: 1.5; transition: all .18s; }
+.spread-btn .spread-name { display: block; font-weight: 400; color: var(--text-dark); margin-bottom: 2px; }
+.spread-btn .spread-desc { font-size: 11px; color: var(--text-light); letter-spacing: .04em; }
+.spread-btn.active { background: var(--dark-green); border-color: var(--dark-green); }
+.spread-btn.active .spread-name, .spread-btn.active .spread-desc { color: var(--yellow); }
+
+.draw-btn { width: 100%; padding: 16px; border-radius: 12px; border: none; background: var(--dark-green); color: var(--yellow); font-family: var(--serif); font-size: 16px; font-weight: 400; letter-spacing: .04em; cursor: pointer; transition: opacity .18s, transform .15s; }
+.draw-btn::after { content: ' ✦'; font-size: 12px; opacity: .7; }
+.draw-btn:hover { opacity: .88; }
+.draw-btn:active { transform: scale(.99); }
+
+/* READING */
+#reading-section { display: none; padding-bottom: 60px; }
+.spread-label-text { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-light); text-align: center; margin-bottom: 24px; }
+
+/* CARDS */
+.cards-grid { display: grid; gap: 12px; margin-bottom: 28px; }
+.cards-grid.one { grid-template-columns: 1fr; max-width: 200px; margin-left: auto; margin-right: auto; margin-bottom: 28px; }
+.cards-grid.five { grid-template-columns: repeat(5, 1fr); }
+@media(max-width:500px) { .cards-grid.five { grid-template-columns: repeat(3, 1fr); } }
+.card { aspect-ratio: 2/3; border-radius: 10px; }
+.card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.4,0,.2,1); border-radius: 10px; }
+.card.flipped .card-inner { transform: rotateY(180deg); }
+.card-back, .card-front { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card-back { background: var(--dark-green); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.card-back-inner { display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: .35; }
+.card-back-glyph { font-size: 20px; color: var(--yellow); }
+.card-back-text { font-family: var(--serif); font-size: 8px; letter-spacing: .12em; color: var(--yellow); text-transform: uppercase; }
+.card-front { transform: rotateY(180deg); background: var(--off-white); border: 0.5px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 6px; text-align: center; gap: 4px; }
+.card-emoji { font-size: 18px; line-height: 1; }
+.card-dot { width: 6px; height: 6px; border-radius: 50%; }
+.card-name { font-family: var(--serif); font-size: 10px; font-weight: 400; color: var(--dark-green); line-height: 1.3; }
+.card-pos { font-size: 9px; letter-spacing: .06em; color: var(--text-light); }
+
+/* SINGLE CARD DETAIL */
+.detail-panel { background: rgba(255,255,255,.7); border: 0.5px solid var(--border); border-radius: 14px; padding: 28px; display: none; margin-bottom: 20px; }
+.detail-panel.visible { display: block; }
+.detail-header { display: flex; align-items: flex-start; gap: 16px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 0.5px solid var(--border); }
+.detail-icon { font-size: 36px; line-height: 1; flex-shrink: 0; }
+.detail-meta-name { font-family: var(--serif); font-size: 22px; font-weight: 400; color: var(--dark-green); margin-bottom: 3px; }
+.detail-meta-theme { font-size: 13px; color: var(--text-mid); margin-bottom: 8px; font-weight: 300; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { font-size: 10px; letter-spacing: .06em; padding: 3px 10px; border-radius: 20px; border: 0.5px solid var(--border); color: var(--text-light); }
+.badge.family { background: var(--yellow); border-color: rgba(41,73,8,.15); color: var(--dark-green); }
+.detail-meaning { font-family: var(--serif); font-size: 15px; font-weight: 400; line-height: 1.9; color: var(--text-dark); margin-bottom: 24px; font-style: italic; }
+.questions-heading { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-light); margin-bottom: 12px; }
+.question-item { display: flex; gap: 12px; padding: 11px 0; border-top: 0.5px solid var(--border); font-size: 14px; font-weight: 300; color: var(--text-mid); line-height: 1.75; }
+.q-num { color: var(--sage); flex-shrink: 0; font-family: var(--serif); font-size: 13px; padding-top: 1px; }
+.journal-prompt { margin-top: 20px; padding: 14px 16px; background: rgba(168,182,154,.15); border-radius: 0 10px 10px 0; border-left: 2px solid var(--sage); font-size: 13px; font-weight: 300; color: var(--text-mid); line-height: 1.75; }
+.journal-prompt strong { font-weight: 500; color: var(--dark-green); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+
+/* FIVE CARD — position labels */
+.five-pos-labels { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 6px; }
+@media(max-width:500px) { .five-pos-labels { grid-template-columns: repeat(3,1fr); } }
+.pos-label { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-light); text-align: center; line-height: 1.4; }
+
+/* FIVE CARD — tap hint */
+.tap-hint { text-align: center; font-size: 11px; letter-spacing: .08em; color: var(--text-light); margin-bottom: 20px; }
+
+/* FIVE CARD — individual detail panels */
+.five-detail-panel { background: rgba(255,255,255,.7); border: 0.5px solid var(--border); border-radius: 14px; padding: 24px; display: none; margin-bottom: 16px; }
+.five-detail-panel.visible { display: block; }
+
+/* NARRATIVE PANEL */
+.narrative-panel { background: rgba(255,255,255,.75); border: 0.5px solid var(--border); border-radius: 14px; padding: 28px; margin-bottom: 24px; display: none; }
+.narrative-panel.visible { display: block; }
+.narrative-eyebrow { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-light); margin-bottom: 14px; }
+.mini-cards-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.mini-card-chip { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; border: 0.5px solid var(--border); background: var(--off-white); font-size: 12px; color: var(--text-mid); }
+.mini-card-chip .chip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.mini-card-chip .chip-pos { font-size: 10px; color: var(--text-light); margin-left: 2px; }
+.narrative-text { font-family: var(--serif); font-size: 15px; font-weight: 400; line-height: 1.9; color: var(--text-dark); font-style: italic; }
+.narrative-text.streaming::after { content: '▌'; animation: blink .7s step-end infinite; color: var(--sage); font-style: normal; }
+@keyframes blink { 50% { opacity: 0; } }
+.loading-pulse { display: flex; align-items: center; gap: 10px; color: var(--text-light); font-size: 14px; font-weight: 300; }
+.pulse-dots { display: flex; gap: 5px; }
+.pulse-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--sage); animation: pulse 1.4s ease-in-out infinite; }
+.pulse-dots span:nth-child(2) { animation-delay: .2s; }
+.pulse-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes pulse { 0%,80%,100% { opacity:.2; transform:scale(.8); } 40% { opacity:1; transform:scale(1); } }
+
+/* RESET + NEW READING */
+.reset-btn { display: block; width: 100%; padding: 12px; border-radius: 10px; border: 0.5px solid var(--border); background: transparent; font-family: var(--sans); font-size: 12px; letter-spacing: .08em; cursor: pointer; color: var(--text-light); margin-top: 8px; transition: background .15s; }
+.reset-btn:hover { background: rgba(0,0,0,.03); }
+.new-reading-btn { display: block; width: 100%; padding: 14px; border-radius: 12px; border: none; background: rgba(168,182,154,.2); color: var(--dark-green); font-family: var(--serif); font-size: 15px; font-weight: 400; letter-spacing: .03em; cursor: pointer; transition: background .18s; margin-bottom: 10px; }
+.new-reading-btn:hover { background: rgba(168,182,154,.35); }
+.new-reading-btn::before { content: '✦ '; font-size: 11px; opacity: .6; }
+
+/* FOOTER */
+footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5px solid var(--border); }
+.footer-brand { font-family: var(--serif); font-size: 18px; font-weight: 400; color: var(--dark-green); margin-bottom: 6px; }
+.footer-links { font-size: 12px; color: var(--text-light); letter-spacing: .08em; }
+.footer-links a { color: var(--text-light); text-decoration: none; }
+.footer-links a:hover { color: var(--dark-green); }
+.footer-tagline { font-family: var(--serif); font-size: 12px; font-style: italic; color: var(--text-light); margin-top: 10px; }
+
+/* SPARKLES */
+.deco-sparkle { position: fixed; pointer-events: none; z-index: 0; font-size: 14px; color: var(--sage); opacity: .3; animation: twinkle 4s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity:.15; transform:scale(1); } 50% { opacity:.4; transform:scale(1.2); } }
+@media(prefers-reduced-motion:reduce) { .card-inner { transition:none; } .deco-sparkle { animation:none; } }
+</style>
+</head>
+<body>
+
+<div class="deco-sparkle" style="top:8%;left:4%;animation-delay:0s">✦</div>
+<div class="deco-sparkle" style="top:15%;right:5%;animation-delay:1.2s;font-size:10px">✦</div>
+<div class="deco-sparkle" style="top:55%;left:2%;animation-delay:2.1s;font-size:10px">✦</div>
+<div class="deco-sparkle" style="top:70%;right:3%;animation-delay:.6s">✦</div>
+<div class="deco-sparkle" style="bottom:15%;left:6%;animation-delay:3s;font-size:8px">✦</div>
+
+<div class="lang-bar">
+  <button class="lang-btn" data-lang="en">EN</button>
+  <button class="lang-btn active" data-lang="zh">繁中</button>
+</div>
+
+<div class="page">
+  <header>
+    <div class="container">
+      <div class="brand-mark">surrender.diaries</div>
+      <div class="hero">
+        <p class="hero-eyebrow" data-key="eyebrow"></p>
+        <h1 class="hero-title" data-key="title"></h1>
+        <p class="hero-sub" data-key="sub"></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="sparkle-divider"><span>✦ ✦ ✦</span></div>
+
+    <!-- INTRO -->
+    <div id="intro-section">
+      <label class="question-label" data-key="intentLabel"></label>
+      <div class="intention-grid" id="intention-grid"></div>
+      <div class="other-input-wrap" id="other-input-wrap">
+        <input class="other-input" id="other-input" type="text" data-key-placeholder="otherPlaceholder">
+      </div>
+
+      <div class="spread-chooser">
+        <button class="spread-btn active" data-spread="1">
+          <span class="spread-name" data-key="spread1name"></span>
+          <span class="spread-desc" data-key="spread1desc"></span>
+        </button>
+        <button class="spread-btn" data-spread="5">
+          <span class="spread-name" data-key="spread5name"></span>
+          <span class="spread-desc" data-key="spread5desc"></span>
+        </button>
+      </div>
+      <button class="draw-btn" id="drawBtn" data-key="drawBtn"></button>
+    </div>
+
+    <!-- READING -->
+    <div id="reading-section">
+      <div class="spread-label-text" id="spread-label"></div>
+
+      <!-- single card -->
+      <div id="single-reading">
+        <div class="cards-grid one" id="single-card-grid"></div>
+        <div class="detail-panel" id="detail-panel"></div>
+      </div>
+
+      <!-- five card -->
+      <div id="five-reading" style="display:none">
+        <div class="five-pos-labels" id="five-pos-labels"></div>
+        <div class="cards-grid five" id="five-card-grid"></div>
+        <div class="tap-hint" id="tap-hint" style="display:none" data-key="tapHint"></div>
+        <div id="five-details-container"></div>
+
+        <!-- narrative after all cards revealed -->
+        <div class="narrative-panel" id="narrative-panel">
+          <div class="narrative-eyebrow" data-key="narrativeEyebrow"></div>
+          <div class="mini-cards-row" id="mini-cards-row"></div>
+          <div class="narrative-text" id="narrative-text"></div>
+        </div>
+      </div>
+
+      <div id="post-reading-actions" style="display:none; margin-top:16px;">
+        <button class="new-reading-btn" id="newReadingBtn" data-key="newReadingBtn"></button>
+        <button class="reset-btn" id="resetBtn" data-key="resetBtn"></button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p class="footer-brand">surrender.diaries</p>
+      <p class="footer-links"><a href="https://instagram.com/surrender.diaries" target="_blank">@surrender.diaries</a></p>
+      <p class="footer-tagline" data-key="tagline"></p>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+//  UI STRINGS
+// ─────────────────────────────────────────
+const UI = {
+  en: {
+    eyebrow: "Healing card oracle",
+    title: "What is your heart<br><em>carrying right now?</em>",
+    sub: "Not here to give you answers. Here to help you ask better questions — of yourself.",
+    intentLabel: "What would you like to explore today?",
+    intentions: [
+      { icon: "💞", label: "Relationship", key: "relationship" },
+      { icon: "💼", label: "Career", key: "career" },
+      { icon: "📋", label: "Work", key: "work" },
+      { icon: "✨", label: "Others — please specify", key: "other" },
+    ],
+    otherPlaceholder: "e.g. my health, a decision I'm facing…",
+    spread1name: "One card", spread1desc: "single focus",
+    spread5name: "Five-card reading", spread5desc: "past · present · shadow · gift · path",
+    drawBtn: "Draw your cards",
+    tapHint: "Tap a card to open its reflection",
+    resetBtn: "← Start fresh",
+    newReadingBtn: "Draw another reading",
+    tagline: "From within, as without.",
+    questionsHeading: "Reflection questions",
+    journalLabel: "Journal invitation",
+    spread1label: "Single card reading",
+    spread5label: "Five-card reading",
+    positions1: ["Your present moment"],
+    positions5: ["Past", "Present", "Shadow", "Hidden gift", "Path forward"],
+    narrativeEyebrow: "Your reading",
+    narrativeLoading: "Weaving your reading…",
+    guidanceError: "Something went quiet. Please try again.",
+  },
+  zh: {
+    eyebrow: "情緒療癒牌卡",
+    title: "你的心，現在<br><em>正在承載什麼？</em>",
+    sub: "不是來給你答案的。是幫你問出更好的問題——問你自己。",
+    intentLabel: "今天你想探索什麼？",
+    intentions: [
+      { icon: "💞", label: "感情關係", key: "relationship" },
+      { icon: "💼", label: "事業方向", key: "career" },
+      { icon: "📋", label: "工作狀態", key: "work" },
+      { icon: "✨", label: "其他，請說明", key: "other" },
+    ],
+    otherPlaceholder: "例如：健康、一個正在考慮的決定……",
+    spread1name: "單張牌", spread1desc: "單一焦點",
+    spread5name: "五張牌陣", spread5desc: "過去 · 現在 · 陰影 · 禮物 · 前路",
+    drawBtn: "抽你的牌",
+    tapHint: "點擊牌卡，開啟你的反思",
+    resetBtn: "← 重新開始",
+    newReadingBtn: "再抽一次",
+    tagline: "From within, as without.",
+    questionsHeading: "反思問題",
+    journalLabel: "書寫邀請",
+    spread1label: "單張牌閱讀",
+    spread5label: "五張牌陣",
+    positions1: ["你的當下"],
+    positions5: ["過去", "現在", "陰影", "隱藏的禮物", "前行的路"],
+    narrativeEyebrow: "你的牌陣解讀",
+    narrativeLoading: "正在感知你的牌陣……",
+    guidanceError: "有點安靜，請再試一次。",
+  }
+};
+
+// ─────────────────────────────────────────
+//  FAMILIES
+// ─────────────────────────────────────────
+const FAMILIES = {
+  peace:    { en:"Peace & calm",               zh:"平靜與安寧",     color:"#A8B69A" },
+  joy:      { en:"Joy & happiness",            zh:"喜悅與快樂",     color:"#C4A55A" },
+  sadness:  { en:"Sadness & grief",            zh:"悲傷與哀慟",     color:"#7AAFC4" },
+  anger:    { en:"Anger & frustration",        zh:"憤怒與挫敗",     color:"#C9897A" },
+  fear:     { en:"Fear & anxiety",             zh:"恐懼與焦慮",     color:"#9B8EC4" },
+  wonder:   { en:"Surprise & wonder",          zh:"驚喜與奇異",     color:"#C4A55A" },
+  disgust:  { en:"Disgust",                    zh:"厭惡",           color:"#A8B69A" },
+  love:     { en:"Connection & love",          zh:"連結與愛",       color:"#C9897A" },
+  self:     { en:"Self-evaluative",            zh:"自我評價",       color:"#9B8EC4" },
+  conflict: { en:"Conflicted & interpersonal", zh:"衝突與人際",     color:"#7AAFC4" },
+  mood:     { en:"Energy & mood",              zh:"能量與情緒狀態",  color:"#A8B69A" },
+};
+
+// ─────────────────────────────────────────
+//  CARDS (36 bilingual)
+// ─────────────────────────────────────────
+const CARDS=[
+{family:"peace",emoji:"🌿",en:{name:"Serenity",theme:"Tranquility & presence",meaning:"Serenity is the rarest gift — a moment when the mind stops its restless searching and simply rests. This card asks you to notice where peace already lives in you, even quietly, even amid the noise.",questions:["Where in your body do you feel most settled right now?","Is there a place, memory, or person that reliably brings you calm?","What conditions make it hardest for you to access peace?","Are you allowing serenity — or waiting until you feel you deserve it?","What would it mean to carry this stillness into the rest of your day?"],journal:"Describe a moment in your life when you felt completely at peace. What was present — and what was absent?"},zh:{name:"寧靜",theme:"平靜與臨在",meaning:"寧靜是最罕見的禮物——那一刻，心停止了它不安的搜尋，只是安靜地休息。這張牌邀請你留意，平靜已經在你內心的某處存在，即使很輕微，即使周圍仍然嘈雜。",questions:["此刻，你的身體哪個部位感覺最安定？","有沒有一個地方、一段回憶、或一個人，能穩定地帶給你平靜？","什麼條件讓你最難觸碰到內心的平靜？","你是在允許自己安靜——還是在等待某個「配得上」的時刻？","把這份靜默帶入今天剩下的時間，對你來說意味著什麼？"],journal:"描述你人生中感到完全平靜的一刻。當時有什麼——又缺少了什麼？"}},
+{family:"peace",emoji:"☕",en:{name:"Contentment",theme:"Completeness & enough",meaning:"Contentment is not the absence of desire — it's the recognition that right now, enough is already here. Where are you refusing to let 'enough' be enough?",questions:["What would feel like 'enough' right now — and are you letting yourself feel it?","Is there something you keep postponing your happiness until?","What small thing today gave you a quiet sense of satisfaction?","Are you more comfortable striving than arriving?","What would you have to let go of to feel truly content?"],journal:"Write about a 'small' moment that was quietly, unexpectedly full."},zh:{name:"知足",theme:"完整與足夠",meaning:"知足不是沒有慾望——而是認出，此刻，「夠了」已經在這裡。你在哪裡拒絕讓「夠了」真的夠？",questions:["此刻什麼會感覺像「夠了」——你有讓自己感受到嗎？","有沒有什麼事情，你一直把快樂推遲到它發生之後？","今天哪件小事給了你一種安靜的滿足感？","你是否比到達更習慣追求？","你需要放下什麼，才能真正感到知足？"],journal:"寫一個「小小的」卻意外豐盛的時刻。"}},
+{family:"peace",emoji:"🌊",en:{name:"Relaxation",theme:"Release & restoration",meaning:"True relaxation is the body's signal that it is finally safe to let go. This card asks what you have been holding, and what it would feel like to release it, even briefly.",questions:["When did your body last truly rest — not just stop moving?","What prevents you from relaxing fully?","Do you feel guilty when you rest? Where did that come from?","What does your nervous system feel like right now, honestly?","What is one thing you could put down today?"],journal:"If your body wrote you a letter about what it needs, what would it say?"},zh:{name:"放鬆",theme:"釋放與恢復",meaning:"真正的放鬆是身體終於發出信號：現在可以安全地放手了。這張牌問你一直在握著什麼，以及短暫地放開，會是什麼感覺。",questions:["你的身體上一次真正休息是什麼時候？","什麼阻止你完全放鬆？","你休息的時候會感到愧疚嗎？那種感覺從哪裡來？","你的神經系統現在誠實的感覺是什麼？","今天有沒有一件事是你可以先放下的？"],journal:"如果你的身體給你寫一封信說說它需要什麼，它會說什麼？"}},
+{family:"joy",emoji:"✨",en:{name:"Elation",theme:"Aliveness & peak joy",meaning:"Elation is the body's way of saying yes to life. It's rare — and because of that, it can feel almost frightening. This card asks if you are allowing yourself to be fully, unapologetically alive.",questions:["When did you last feel this kind of high-energy joy?","Do you allow yourself to feel joy fully, or do you hold it at arm's length?","Is there a fear underneath the joy — that it will be taken away?","What were you doing when you last felt most alive?","How do you want to honor this feeling?"],journal:"Describe the last time you felt genuinely, fully joyful. What was happening in every sense?"},zh:{name:"狂喜",theme:"活著的感覺與極致喜悅",meaning:"狂喜是身體對生命說「是」的方式。它很罕見——也因為這樣，有時會讓人感到幾乎有點恐慌。好得讓人不敢相信。這張牌問：你有沒有允許自己，完全、毫無歉意地活著？",questions:["你上一次感受到這種高能量的喜悅是什麼時候？","你允許自己完整地感受喜悅嗎，還是習慣保持一點距離？","喜悅底下有沒有一種恐懼——怕它會被奪走？","你上一次感覺最活著的時候，在做什麼？","你想如何珍惜這種感覺？"],journal:"描述你上一次真正、完整感到喜悅的時刻。每一種感官當時都發生了什麼？"}},
+{family:"joy",emoji:"😄",en:{name:"Amusement",theme:"Play & lightness",meaning:"Amusement is the soul's way of breathing. Laughter and play are how we restore ourselves. Where has the lightness gone — and how might you invite it back?",questions:["When did you last laugh until your stomach hurt?","Is there a part of your life that has become too serious?","What made you playful as a child — and where is that part of you now?","Who in your life brings out your sense of humor?","What would happen if you approached today's challenge with curiosity?"],journal:"Describe something genuinely funny or absurd that happened recently. Let yourself laugh as you write."},zh:{name:"歡樂",theme:"玩耍與輕盈",meaning:"歡樂是靈魂呼吸的方式。笑聲與玩耍是我們恢復自己的途徑。輕盈去哪裡了——你可以怎樣把它邀請回來？",questions:["你上一次笑到肚子痛是什麼時候？","你生活中有哪個部分變得太嚴肅了？","小時候什麼讓你愛玩——那個部分的你現在在哪裡？","你生命中誰最能帶出你的幽默感？","如果你帶著好奇心去面對今天的挑戰，會發生什麼？"],journal:"描述最近發生的一件真正有趣或荒誕的事。邊寫邊讓自己笑出來。"}},
+{family:"joy",emoji:"🏆",en:{name:"Pride",theme:"Achievement & self-recognition",meaning:"Pride — the wholesome kind — is witnessing yourself clearly and saying: I did that. Are you giving yourself the same recognition you would give someone you love?",questions:["What have you accomplished recently that you haven't let yourself celebrate?","Do you find it hard to feel proud without feeling arrogant?","Who taught you that being proud of yourself was wrong?","What quality in yourself are you most quietly proud of?","What would it look like to honor your own effort today?"],journal:"Write a short tribute to yourself — as if a dear friend were writing it about you."},zh:{name:"自豪",theme:"成就與自我認可",meaning:"自豪——健康的那種——是清晰地見證自己，然後說：是我做到的。你有沒有給予自己，像給你愛的人那樣的認可？",questions:["你最近完成了什麼，卻還沒有讓自己好好慶祝？","你是否覺得感到自豪而不顯得自大很難？","誰教你以自己為傲是不對的？","你內心最安靜地為自己哪個特質感到驕傲？","今天尊重自己的付出，會是什麼樣子？"],journal:"寫一段對自己的短短致辭——好像是一位摯友在替你寫的。"}},
+{family:"joy",emoji:"🌸",en:{name:"Gratitude",theme:"Appreciation & abundance",meaning:"Gratitude shifts the question from 'what is missing?' to 'what is here?' It does not deny pain — it simply refuses to let pain be the only story.",questions:["What have you been taking for granted?","Who has supported you in a way you haven't fully acknowledged?","Is there something difficult that has also given you something?","What would you miss most if it disappeared tomorrow?","How do you want to express this gratitude?"],journal:"Write a letter of thanks to someone who shaped who you are — living or not."},zh:{name:"感恩",theme:"欣賞與豐盛",meaning:"感恩把問題從「什麼不在」轉向「什麼在這裡」。它不否認痛苦——只是拒絕讓痛苦成為唯一的故事。",questions:["你一直在把什麼視為理所當然？","誰以一種你還沒有完全承認的方式支持了你？","有沒有一些困難的事，同時也給了你一些東西？","如果明天消失了，你最想念什麼？","你想如何表達這份感恩？"],journal:"給一個塑造了你的人寫一封感謝信——無論他是否還在。"}},
+{family:"joy",emoji:"🌅",en:{name:"Optimism",theme:"Hope & possibility",meaning:"Optimism is not denial. It is the courageous decision to believe something good is still possible — even when the evidence is mixed. What do you still dare to believe in?",questions:["What are you still holding hope for, even if quietly?","Has disappointment made it harder to be hopeful?","What would you need to believe to feel optimistic right now?","Is your optimism grounded in something real?","What is one small sign that things could be okay?"],journal:"Write about a time optimism turned out to be warranted. What did that teach you?"},zh:{name:"樂觀",theme:"希望與可能性",meaning:"樂觀不是否認現實。它是一個勇敢的決定——相信某件美好的事仍然是可能的，即使證據參差不齊。你還敢相信什麼？",questions:["你還在靜靜地抱著什麼希望？","失望是否讓你更難保持希望？","你需要相信什麼才能此刻感到樂觀？","你的樂觀是建立在真實的基礎上嗎？","有什麼一個小小的跡象讓你相信事情可以好轉？"],journal:"寫一次你的樂觀事後被證明是對的經歷。那教了你什麼？"}},
+{family:"sadness",emoji:"🌧️",en:{name:"Melancholy",theme:"Gentle sorrow & reflection",meaning:"Melancholy is sadness with a poetic quality — a tender ache for beauty, for the past, for what is fleeting. It asks you to slow down and be moved by the ordinary weight of being alive.",questions:["What is this sadness softly pointing toward?","Is there beauty inside this feeling — alongside the ache?","Are you grieving something you haven't yet named?","What does this mood want you to notice?","When did you last let yourself sit with sadness without trying to fix it?"],journal:"Write about something small and ordinary that moves you more than you can explain."},zh:{name:"憂鬱",theme:"溫柔的悲傷與沉思",meaning:"憂鬱是帶有詩意的悲傷——一種對美麗、對過去、對流逝之物的溫柔疼痛。它要求你放慢腳步，讓活著的普通重量觸動你。",questions:["這份悲傷在輕輕指向什麼？","這種感覺裡面有沒有美——在疼痛旁邊？","你有沒有在哀悼一些還沒有名字的東西？","這種情緒想要你注意什麼？","你上一次允許自己坐在悲傷裡而不試圖修復它，是什麼時候？"],journal:"寫一件平凡而微小的事，它讓你的觸動超過你能解釋的程度。"}},
+{family:"sadness",emoji:"🌊",en:{name:"Grief",theme:"Loss & letting go",meaning:"Grief is the price of love — and it is not to be rushed. This card does not ask you to move on. It asks you to move through, with tenderness toward yourself and what was lost.",questions:["What are you grieving — even if it doesn't feel 'big enough'?","Have you allowed yourself to feel this fully, or have you been managing it?","What do you miss most?","What did the thing you lost teach you, or give you?","How can you honor what was lost, without requiring yourself to be over it?"],journal:"Write a letter to what you've lost. Tell it what it meant to you."},zh:{name:"哀傷",theme:"失去與放手",meaning:"哀傷是愛的代價——它不應該被催促。這張牌不是要你走出去，而是帶著對自己和失去之物的溫柔，走過去。",questions:["你在哀悼什麼——即使它感覺不夠「大」？","你有沒有允許自己完整地感受它？","你最想念什麼？","你失去的那件事教了你什麼？","你如何可以尊重失去的事物，而不要求自己必須走出來？"],journal:"給你失去的東西寫一封信。告訴它，它對你意味著什麼。"}},
+{family:"sadness",emoji:"🌑",en:{name:"Despair",theme:"Hopelessness & the edge",meaning:"Despair is grief's deepest chamber — the place where hope feels absent. If you are here, you have been carrying something very heavy for a very long time. You do not have to carry it alone.",questions:["How long have you been feeling this way?","Is there anyone who knows how dark it has gotten for you?","What would it mean to ask for help — really ask?","Has there ever been a time you felt this hopeless before — and what happened?","What still flickers, even faintly?"],journal:"Write honestly about what feels hardest right now. Don't perform hope. Just tell the truth."},zh:{name:"絕望",theme:"無望與邊緣",meaning:"絕望是哀傷最深的那個房間——希望似乎不存在的地方。如果你在這裡，你已經獨自承擔了非常沉重的東西太久了。你不需要一個人扛。",questions:["你已經這樣感覺多久了？","有沒有人知道你內心有多黑暗？","真正開口求助，對你來說意味著什麼？","你以前有沒有感覺過這種無望——後來發生了什麼？","有沒有什麼還在閃爍，哪怕很微弱？"],journal:"誠實地寫下現在最難的是什麼。不要表演希望。只是說實話。"}},
+{family:"sadness",emoji:"🏚️",en:{name:"Loneliness",theme:"Isolation & belonging",meaning:"Loneliness is not only about being alone — it's about not feeling truly known. You can be surrounded by people and still ache. What connection are you actually craving?",questions:["What kind of connection are you most hungry for?","Is there someone you feel unseen by — or haven't let fully see you?","When did you last feel truly understood?","Is the loneliness old? Does it echo something from long ago?","What would it take to let someone a little closer?"],journal:"Describe what 'truly being known' would feel like. What would someone need to understand about you?"},zh:{name:"孤獨",theme:"隔離與歸屬",meaning:"孤獨不只是一個人——而是感覺沒有被真正認識。你可以被人群包圍，卻仍然在隱隱作痛。你真正渴望的是哪種連結？",questions:["你最渴望哪種連結？","有沒有一個人讓你感覺看不見你——或者你沒有讓他完全看見你？","你上一次感到真正被理解是什麼時候？","這份孤獨是舊的嗎？","要讓某人靠近一點，需要什麼？"],journal:"描述「真正被認識」對你來說會是什麼感覺。有人需要了解你的什麼？"}},
+{family:"sadness",emoji:"🍂",en:{name:"Disappointment",theme:"Expectations & reality",meaning:"Disappointment lives in the gap between what we hoped for and what arrived. This card asks you to look honestly at that gap — and whether the expectation was yours, or someone else's you internalized.",questions:["Who or what has disappointed you — and do they know?","Was the broken expectation clearly communicated, or unspoken?","How much of this is about the situation — and how much is a deeper longing?","Have you disappointed yourself?","What would you need to adjust your expectations in a healthy way?"],journal:"Write about something that didn't go the way you hoped. What were you really hoping for?"},zh:{name:"失望",theme:"期待與現實",meaning:"失望住在我們所希望的和真正到來的之間的空隙裡。這張牌邀請你誠實地審視那個空隙——以及那個期望是你的，還是別人的而你把它內化了。",questions:["是誰或什麼讓你失望——他們知道嗎？","那個被打破的期待有被清晰地表達過嗎？","這其中有多少是關於這件事，有多少是更深的渴望？","你有讓自己失望過嗎？","你需要做什麼才能健康地調整期待？"],journal:"寫一件事情，它沒有按你希望的方式發展。你真正希望的是什麼？"}},
+{family:"anger",emoji:"🔥",en:{name:"Rage",theme:"Boundary violation & fire",meaning:"Rage is not irrational — it is information, delivered at high volume. Beneath rage is almost always something that has been violated, dismissed, or ignored for too long.",questions:["What is the original wound underneath this rage?","Whose voice does this anger echo?","What boundary was crossed?","What have you been tolerating that you shouldn't?","What would need to change for this rage to transform?"],journal:"Write the unfiltered version — what you'd say if there were zero consequences. Then listen for the pain underneath."},zh:{name:"憤怒",theme:"界限被侵犯與烈火",meaning:"憤怒不是不理性——它是以高音量傳遞的信息。憤怒底下幾乎總有某樣東西長期被侵犯、被忽視或被無視。",questions:["這份憤怒底下的原始傷口是什麼？","這憤怒在回響誰的聲音？","是什麼界限被越過了？","你一直在忍受本不應該忍的是什麼？","要讓這份憤怒轉化，什麼需要改變？"],journal:"寫下未經過濾的版本——如果沒有任何後果你會說什麼。然後聆聽底下的痛。"}},
+{family:"anger",emoji:"⚡",en:{name:"Irritation",theme:"Small friction & depletion",meaning:"Irritation is anger's quiet cousin. It often signals that something small — repeated too many times — has built into something larger. Or that your resources are depleted.",questions:["Is this irritation about this moment, or accumulated from something longer?","Are you tired, hungry, overwhelmed — and this is where it's spilling out?","What is truly bothering you, if you dig one layer deeper?","Is there something you've been tolerating in silence?","What do you need right now?"],journal:"List five small things that have been quietly irritating you. What do they have in common?"},zh:{name:"煩躁",theme:"小摩擦與耗竭",meaning:"煩躁是憤怒的安靜表親，它往往在暗示某件小事——被重複太多次——已經積累成了更大的東西。或者你的資源已經耗盡了。",questions:["這份煩躁是關於這一刻的，還是從更長的事情累積來的？","你是否疲憊、飢餓、超荷——這只是溢出來的地方？","如果你挖深一層，真正困擾你的是什麼？","有沒有一些你一直默默忍受的事？","你現在需要什麼？"],journal:"列出五件一直在悄悄讓你煩躁的小事。它們有什麼共同點？"}},
+{family:"anger",emoji:"🌙",en:{name:"Resentment",theme:"Unacknowledged pain & time",meaning:"Resentment is what happens when anger isn't allowed to speak. It collects quietly over time, becoming a wall between you and someone you once trusted.",questions:["Who are you holding resentment toward — and do they know?","What did you never get to say that you needed to say?","Is this resentment protecting you from something more painful?","What would it take for you to feel this was 'resolved'?","Are you angrier at them, or at yourself for allowing it?"],journal:"Write about what happened — and what you wish you had said or done differently."},zh:{name:"怨恨",theme:"未被承認的痛與時間",meaning:"怨恨是當憤怒不被允許說話時會發生的事。它靜靜地隨時間積累，在你和一個曾經信任的人之間築起了一道牆。",questions:["你對誰懷有怨恨——他們知道嗎？","有什麼你一直沒說到，但你需要說的話？","這份怨恨在保護你免受某樣更痛苦的事嗎？","要讓你感覺這件事「被解決了」，需要什麼？","你對他們更憤怒，還是對讓它發生的自己？"],journal:"寫下發生了什麼——然後寫你希望自己當時說了什麼或做了什麼不同的選擇。"}},
+{family:"anger",emoji:"🌀",en:{name:"Frustration",theme:"Obstacles & unmet needs",meaning:"Frustration is the feeling of pushing against something immovable. It often signals a need that isn't being met, or a goal that needs recalibrating.",questions:["What are you trying to change or achieve that isn't moving?","Is the obstacle external, or partly within you?","What would it look like to work with this wall instead of against it?","Are you frustrated with others — or is some self-directed?","What do you actually need right now?"],journal:"Describe the obstacle in full. Then ask: what is one thing I can actually control here?"},zh:{name:"挫敗",theme:"障礙與未被滿足的需求",meaning:"挫敗是推撞不動之物的感覺。它往往在暗示一個未被滿足的需求，或一個需要重新校準的目標。",questions:["你試圖改變或達到的什麼事情一直在原地不動？","障礙是外在的，還是部分在你自己內部？","與其對抗這堵牆，與它合作會是什麼樣子？","你是對別人挫敗，還是部分是針對自己的？","你現在真正需要的是什麼？"],journal:"把障礙完整地描述出來。然後問自己：我在這裡實際上能控制的一件事是什麼？"}},
+{family:"fear",emoji:"🌀",en:{name:"Anxiety",theme:"Uncertainty & the future",meaning:"Anxiety lives in the space between now and an imagined future. It often means you care deeply about something. Come back into the present — what is actually real right now?",questions:["What specific outcome are you most afraid of?","Is this fear about now, or a story about what might happen?","What are you trying to control — and why does control feel necessary?","What would you have to trust to let some of this go?","What does your anxious mind believe will happen if you stop worrying?"],journal:"Write out your worst fear in full. Then ask: what would I do if it happened?"},zh:{name:"焦慮",theme:"不確定性與未來",meaning:"焦慮住在現在和一個想象中的未來之間的空間裡。它往往意味著你深深地在乎某件事。回到當下——此刻真正真實的是什麼？",questions:["你最害怕的具體結果是什麼？","這份恐懼是關於現在，還是關於可能發生什麼的故事？","你試圖控制什麼——為什麼控制感覺那麼必要？","你需要信任什麼才能放下其中一些？","你焦慮的心認為如果你停止擔心，會發生什麼？"],journal:"完整地寫下你最壞的恐懼。然後問：如果它發生了，我會怎麼做？"}},
+{family:"fear",emoji:"🌑",en:{name:"Terror",theme:"Extreme fear & survival",meaning:"Terror is fear at its most primal — the body screaming that something is deeply wrong. Your system is trying to protect you. Is the danger real, or is an old alarm misfiring?",questions:["What is your body convinced is in danger right now?","Is this fear coming from the present, or from the past?","Do you feel safe where you are right now?","Who or what makes you feel safer?","What does your nervous system need to begin to settle?"],journal:"Describe where you feel terror in your body. What does it want you to do?"},zh:{name:"恐懼",theme:"極度恐懼與生存本能",meaning:"恐懼是最原始的害怕——身體在尖叫說某件事情嚴重地不對勁。你的系統正在試圖保護你。危險是真實的，還是一個舊的警報在錯誤觸發？",questions:["你的身體確信現在有什麼東西在危險中？","這份恐懼來自現在，還是來自過去？","你現在所在的地方讓你感到安全嗎？","誰或什麼讓你感覺更安全？","你的神經系統需要什麼才能開始平靜下來？"],journal:"描述你在身體的哪個部位感受到恐懼。它想讓你做什麼？"}},
+{family:"fear",emoji:"🌫️",en:{name:"Dread",theme:"Anticipation & avoidance",meaning:"Dread is fear of the future stretched across time. It arrives slowly — settling in the chest days before the thing itself. Is what you are dreading as fixed as it feels?",questions:["What exactly are you dreading — and when does it arrive?","How much of your present moment has this dread consumed?","Is there anything you can do to change the situation?","What resources do you have that you might be underestimating?","What is one small thing you can do today instead of waiting in dread?"],journal:"Write about what you're dreading as if you're looking back from the other side. What happened?"},zh:{name:"恐懼預感",theme:"預期與迴避",meaning:"恐懼預感是跨越時間的對未來的害怕。它緩慢地到來，在事情發生前幾天就在胸口定居了。你所恐懼的是否真的像感覺上那樣固定不變？",questions:["你到底在預感什麼——它什麼時候到來？","這份恐懼預感佔據了你多少當下的空間？","有沒有什麼你可以做的來改變這個情況？","你有哪些你可能在低估的資源？","你今天可以做的一件小事，而不是繼續在恐懼中等待？"],journal:"假設你在事後回望，描述你所恐懼的事。發生了什麼？你對自己有什麼新發現？"}},
+{family:"fear",emoji:"🌙",en:{name:"Apprehension",theme:"Low-level worry & unease",meaning:"Apprehension is fear's quiet murmur — not yet alarm, but a persistent unease. It often appears when something important is at stake. What might this unease be trying to tell you?",questions:["What is your gut trying to warn you about?","Is this intuition, or anxiety — how do you tell the difference?","What would make you feel more prepared or grounded?","Is there a conversation you've been avoiding?","What would you tell a friend who came to you with this feeling?"],journal:"Write a dialogue between yourself and the feeling of apprehension. What does it say when you ask what it needs?"},zh:{name:"隱隱不安",theme:"低度擔憂與不安",meaning:"隱隱不安是恐懼的輕聲低語——還不是警報，但是一種持續的不自在。它常常在某件重要的事懸而未決時出現。這份不安在試圖告訴你什麼？",questions:["你的直覺在試圖警告你什麼？","這種感覺是直覺，還是焦慮——你怎麼分辨？","什麼會讓你感覺更有準備或更有根基？","有沒有一個你一直在迴避的對話？","如果一個朋友帶著這種感覺來找你，你會告訴他什麼？"],journal:"寫一段你和這份隱隱不安之間的對話。當你問它需要什麼，它說什麼？"}},
+{family:"wonder",emoji:"🌌",en:{name:"Awe",theme:"Vastness & reverence",meaning:"Awe makes us feel simultaneously very small and very alive. It comes from encountering something larger than the self — and it has the power to reset perspective in an instant.",questions:["When did you last feel awe — what caused it?","Does your daily life make room for experiences larger than yourself?","Has awe ever changed how you saw a problem?","What do you encounter regularly that you've stopped really seeing?","What would help you access more wonder in ordinary moments?"],journal:"Describe a moment that left you breathless. Write until you feel it again."},zh:{name:"敬畏",theme:"廣闊與崇敬",meaning:"敬畏讓我們同時感到非常渺小、又非常活著。它來自於遭遇某樣比自我更大的東西——而且它有在瞬間重置視角的力量。",questions:["你上一次感到敬畏是什麼時候——是什麼引發的？","你的日常生活有沒有為比自己更大的體驗留出空間？","敬畏曾經改變你看待一個問題的方式嗎？","你定期遭遇的哪些事，你已經停止真正地去看了？","什麼會幫助你在普通的時刻觸碰到更多的奇異感？"],journal:"描述一個讓你屏住呼吸的時刻。一直寫，直到你再次感受到它。"}},
+{family:"wonder",emoji:"🌫️",en:{name:"Confusion",theme:"Clarity & liminal space",meaning:"Confusion is not failure — it is the honest acknowledgment that two or more things feel true at once. It often arrives just before clarity. Stay in the 'not yet knowing' a little longer.",questions:["What are the two or more things pulling you in different directions?","What would you choose if you weren't afraid of being wrong?","What do you know in your body, even if your mind is unsure?","Who might see this situation more clearly — what would they say?","What would you need to release for clarity to arrive?"],journal:"Describe the confusion as a landscape. What is the weather like? Where are you in it?"},zh:{name:"困惑",theme:"清晰與過渡空間",meaning:"困惑不是失敗——而是誠實地承認，兩件或更多的事情同時感覺都是真的。它常常就在清晰到來之前出現。在「還不知道」中多待一會兒。",questions:["有哪兩件或更多的事情在把你拉向不同的方向？","如果你不害怕犯錯，你會選擇什麼？","你的身體知道什麼，即使你的頭腦還不確定？","誰可能把這個情況看得更清楚——他們會說什麼？","你需要釋放什麼，清晰才能到來？"],journal:"把這份困惑描述成一片風景。天氣是什麼樣的？你在其中的哪裡？"}},
+{family:"wonder",emoji:"💫",en:{name:"Astonishment",theme:"Surprise & revelation",meaning:"Astonishment breaks the script. Something arrived that you did not expect — and it cracked something open. What might this revelation mean for how you see things going forward?",questions:["What surprised you — and why didn't you see it coming?","Did this surprise change how you see the world, or someone in it?","Is there something you've been assuming that needs revisiting?","What is this crack in your certainty making room for?","What do you want to do with what you now know?"],journal:"Write about a time something unexpected completely changed your perspective."},zh:{name:"驚歎",theme:"驚喜與啟示",meaning:"驚歎打破了劇本。某件你沒有預期的事到來了——而且它打開了某樣東西。這個啟示對你往後看待事物的方式可能意味著什麼？",questions:["什麼讓你感到驚訝——為什麼你沒有預見到？","這個驚喜改變了你看世界的方式嗎？","有沒有一些你一直在假設的事，需要重新審視？","你確定性中的這條裂縫在為什麼騰出空間？","你想用你現在知道的東西做什麼？"],journal:"寫一次某件意想不到的事完全改變了你的視角的經歷。"}},
+{family:"disgust",emoji:"🚪",en:{name:"Aversion",theme:"Repulsion & self-protection",meaning:"Aversion is a deep no — the body's way of protecting its boundaries. But sometimes what repels us also contains information about what we value, or what we've learned to fear.",questions:["What are you moving away from — and what does that tell you about your values?","Is this aversion protecting you from something genuinely harmful, or something unfamiliar?","Has aversion ever kept you from something actually good?","What does this feeling in your body feel like?","Could you approach this with curiosity rather than avoidance?"],journal:"Write about something that repels you. Then ask: what is the story behind this reaction?"},zh:{name:"排斥",theme:"厭惡與自我保護",meaning:"排斥是一個深深的「不」——身體保護自己界限的方式。但有時候讓我們厭惡的東西也包含了關於我們所珍視的，或我們學會了害怕的事物的信息。",questions:["你在遠離什麼——這告訴你關於你的價值觀什麼？","這份排斥在保護你免受真正有害的事，還是只是陌生的事？","排斥感曾經讓你錯過了一件實際上很好的事嗎？","這種感覺在你的身體裡是什麼感覺？","有沒有一種方式，你可以帶著好奇心去接觸它？"],journal:"寫一件讓你感到排斥的事。然後問：這個反應背後的故事是什麼？"}},
+{family:"disgust",emoji:"🌿",en:{name:"Contempt",theme:"Judgment & distance",meaning:"Contempt creates distance by positioning us above. This card doesn't ask you to tolerate what is genuinely harmful. It asks: is this contempt accurate — or a defense against something else?",questions:["Who or what are you holding in contempt — and do you know why?","Is there any part of what you despise in others that you also see in yourself?","Is contempt protecting you from vulnerability or connection?","What would it take to move from contempt to curiosity?","Is there a way this contempt is costing you something?"],journal:"Describe what triggers your contempt — then ask where you first learned to feel this way."},zh:{name:"鄙視",theme:"評判與距離",meaning:"鄙視通過把我們置於更高的位置來製造距離。這張牌不是要你忍受真正有害的事。它問：這份鄙視是準確的——還是對某樣東西的防禦？",questions:["你對誰或什麼懷有鄙視——你知道為什麼嗎？","你鄙視別人的東西中，有沒有你在自己身上也看到的部分？","鄙視在保護你免受脆弱感或連結嗎？","要從鄙視轉向好奇，需要什麼？","這份鄙視有沒有在以某種方式讓你付出代價？"],journal:"描述觸發你鄙視感的是什麼——然後問自己，你第一次學會這樣感覺是在哪裡。"}},
+{family:"love",emoji:"🌸",en:{name:"Affection",theme:"Fondness & warmth",meaning:"Affection is love in its everyday form — quiet, steady, and sustaining. This card asks you to notice where warmth already lives in your life, and whether you are letting it in.",questions:["Who do you feel genuine warmth toward — and have you shown it?","Do you find it easier to give affection or receive it?","Is there someone who offers you care that you've been keeping at a distance?","What does being truly cared for feel like in your body?","How do you want to express care for the people you love?"],journal:"Write about a small moment of everyday affection that has stayed with you."},zh:{name:"愛意",theme:"溫情與溫暖",meaning:"愛意是愛的日常形式——安靜、穩定而持久。這張牌邀請你留意，溫暖已經在你的生命中哪個地方存在，以及你是否在讓它進來。",questions:["你對誰感到真誠的溫情——你表達過嗎？","你覺得給予愛意更容易，還是接受愛意更容易？","有沒有一個向你提供關懷的人，而你一直讓他保持距離？","真正被人照顧的感覺，在你的身體裡是什麼樣的？","你想如何向你愛的人表達關心？"],journal:"寫一個日常愛意的小小時刻——一個手勢、一個眼神、一種陪伴——它一直留在你心裡。"}},
+{family:"love",emoji:"🤲",en:{name:"Compassion",theme:"Suffering & the desire to help",meaning:"Compassion is the act of being moved by another's suffering and choosing to respond. This card asks whether your compassion extends to yourself — and whether you are giving so much that there is nothing left.",questions:["Who in your life are you holding in compassion right now?","Do you offer yourself the same compassion you'd offer a friend in pain?","Has compassion become a way to avoid your own needs?","What would it feel like to receive compassion rather than always giving it?","What does your own pain most need from you right now?"],journal:"Write about someone you feel deep compassion for. Then write the same letter to yourself."},zh:{name:"悲憫",theme:"苦難與想要幫助的渴望",meaning:"悲憫是被另一個人的苦難所觸動並選擇回應的行動。這張牌問：你的悲憫是否也延伸到你自己——以及你是否給予得太多，以至於什麼都不剩了。",questions:["你現在生命中對誰懷有悲憫？","你給予自己和給予痛苦中的朋友一樣的悲憫嗎？","悲憫是否已經成為一種迴避自己需求的方式？","接受悲憫而不是一直給予，會是什麼感覺？","你自己的痛苦現在最需要你給它什麼？"],journal:"寫一個你深深同情的人的故事。然後把同樣的信寫給你自己。"}},
+{family:"love",emoji:"🌙",en:{name:"Longing",theme:"Desire & what is missing",meaning:"Longing is the heart's compass — it points toward what you truly need. Do not dismiss what you yearn for as impossible or foolish. Longing deserves to be taken seriously.",questions:["What do you find yourself quietly wishing for?","Is there a version of belonging or love you've stopped hoping for?","When you imagine feeling truly at home, what does that look like?","What part of yourself has been waiting to be seen?","If your longing could speak, what would it ask for?"],journal:"Describe the life your longing is reaching toward — without editing for practicality."},zh:{name:"渴望",theme:"欲望與缺失",meaning:"渴望是心的指南針——它指向你真正需要的東西。不要把你所渴求的東西當作不可能或愚蠢而忽視。渴望值得被認真對待。",questions:["你發現自己在靜靜地希望什麼？","有沒有一種歸屬感或愛，是你已經停止希望得到的？","當你想象真正感到「在家」，那是什麼樣子的？","你的哪個部分一直在等待被看見？","如果你的渴望可以說話，它會要求什麼？"],journal:"描述你的渴望正在伸手觸碰的那種生活——不要為了「實際」而編輯它。"}},
+{family:"love",emoji:"🌿",en:{name:"Belonging",theme:"Acceptance & community",meaning:"Belonging is not about fitting in — it's about being fully yourself and feeling welcome. Where do you feel truly accepted? And where are you performing a version of yourself to stay safe?",questions:["Where in your life do you feel most fully yourself?","Is there a community or relationship where you're performing rather than belonging?","What would you need to feel you truly belong somewhere?","Is there someone you've been keeping yourself from because you fear rejection?","What would it mean to belong to yourself first?"],journal:"Write about a time you felt genuinely welcomed — exactly as you were. What made it possible?"},zh:{name:"歸屬",theme:"接納與社群",meaning:"歸屬不是關於融入——而是完整地做自己並感到被歡迎。你在哪裡感到真正被接受？而你在哪裡在表演一個版本的自己來保持安全？",questions:["你生命中在哪裡感覺最完整地做自己？","有沒有一個社群或關係，你在其中是在表演而不是真正歸屬？","你需要什麼才能感覺你真正屬於某個地方？","有沒有某個人，你因為害怕被拒絕而一直與他保持距離？","首先歸屬於你自己，對你來說意味著什麼？"],journal:"寫一次你感到真正被歡迎的時刻——就是那個時候的你。是什麼讓它成為可能？"}},
+{family:"self",emoji:"⚖️",en:{name:"Guilt",theme:"Responsibility & repair",meaning:"Guilt is the uncomfortable recognition that you have acted against your own values. Unlike shame, it is about what you did — not who you are. What might repair look like?",questions:["What specific action are you feeling guilty about?","Have you made amends — or is there something still left undone?","Is this guilt proportionate, or are you punishing yourself beyond what's needed?","Are you taking responsibility for something that isn't yours?","What would it take to forgive yourself?"],journal:"Write a plan for repair — not as punishment, but as an act of love."},zh:{name:"愧疚",theme:"責任與修復",meaning:"愧疚是不舒服地認出，你做了違背自己價值觀的事。與羞愧不同，它是關於你做了什麼——而不是你是誰。修復可能是什麼樣子？",questions:["你對什麼具體的行動感到愧疚？","你有沒有做出彌補——還是有什麼事情還沒有完成？","這份愧疚是相稱的，還是你在懲罰自己超出了所需的程度？","你有沒有在為不屬於你的事承擔責任？","原諒自己需要什麼？"],journal:"寫一個修復的計劃——不是作為懲罰，而是作為一份愛的行動。"}},
+{family:"self",emoji:"🪞",en:{name:"Shame",theme:"Worthiness & hiding",meaning:"Shame lives in the shadows of what we believe makes us unlovable. It convinces us we must hide. What part of yourself have you been hiding — and what might it need instead of concealment?",questions:["What part of yourself do you try to keep hidden from others?","What do you believe people would think if they truly knew you?","Who first taught you that this part of yourself was unacceptable?","What would it feel like to be accepted — exactly as you are, right now?","Are you treating yourself the way you would treat someone you love?"],journal:"Write a letter to your shame — not to defeat it, but to understand it. What is it trying to protect?"},zh:{name:"羞愧",theme:"值得被愛與隱藏",meaning:"羞愧住在我們相信讓自己不被愛的東西的陰影裡。它說服我們必須躲藏。你一直在隱藏自己的哪個部分——以及它也許需要的是什麼，而不是繼續被隱藏。",questions:["你試圖對別人隱藏自己的哪個部分？","如果別人真的認識你，你認為他們會怎麼想？","誰第一個教你，你的這個部分是不可接受的？","被接受——就是現在這樣的你——會是什麼感覺？","你對待自己的方式，和你對待你愛的人一樣嗎？"],journal:"給你的羞愧寫一封信——不是為了打敗它，而是為了理解它。它在試圖保護什麼？"}},
+{family:"self",emoji:"🌿",en:{name:"Regret",theme:"The past & alternate paths",meaning:"Regret is a form of love for a path not taken. It asks you to look honestly at a choice — not to punish yourself, but to understand what you truly value and how to honor that going forward.",questions:["What do you most regret — an action, or an inaction?","What were you afraid of that led to that choice?","What did you learn — about yourself, about what matters?","Is there anything still possible that honors what you regret missing?","Can you hold both the regret and the recognition that you were doing your best?"],journal:"Write about the path not taken — without blame. Then ask: what is still possible?"},zh:{name:"後悔",theme:"過去與未走的路",meaning:"後悔是對未走的路的一種愛。它邀請你誠實地審視一個選擇——不是懲罰自己，而是理解你真正珍視的是什麼，以及如何在往後尊重它。",questions:["你最後悔什麼——一個行動，還是一個不行動？","是什麼恐懼導致了那個選擇？","你從中學到了什麼——關於你自己，關於什麼重要？","有沒有什麼仍然是可能的，可以尊重你所遺憾錯過的事？","你能同時抱著後悔和認識到你當時已盡力了嗎？"],journal:"寫那條未走的路——不帶責備。然後問：什麼仍然是可能的？"}},
+{family:"self",emoji:"🌑",en:{name:"Humiliation",theme:"Public wounds & dignity",meaning:"Humiliation is shame that happened in front of witnesses. It is one of the hardest emotions to metabolize. This card asks what you most need to reclaim.",questions:["What happened — and who was there?","How much of the pain is what others saw, versus what you now believe about yourself?","Was the judgment of others accurate — or is their opinion carrying too much weight?","What would it mean to reclaim your dignity from this memory?","Who in your life can help you hold this gently?"],journal:"Write about the moment as if a compassionate older version of yourself were witnessing it. What do you say?"},zh:{name:"羞辱",theme:"公開的傷口與尊嚴",meaning:"羞辱是在見證者面前發生的羞愧。它是最難被消化的情緒之一。這張牌問：你最需要重新奪回什麼？",questions:["發生了什麼——當時誰在場？","多少痛苦來自別人所看到的，和多少來自你現在對自己的信念？","別人的評判準確嗎——還是他們的看法佔據了過多的重量？","從這段記憶中奪回你的尊嚴，對你來說意味著什麼？","你生命中誰能幫你溫柔地承載這段記憶？"],journal:"寫那個羞辱的時刻——假設你是一個慈悲的、年長版本的自己在旁觀它。你說什麼？"}},
+{family:"conflict",emoji:"🌿",en:{name:"Jealousy",theme:"Threat & attachment",meaning:"Jealousy signals that something you care about feels threatened. Unlike envy, it involves a third party — and a fear of loss. What are you most afraid of losing, and what does that reveal about what you love?",questions:["What specifically are you afraid of losing?","Is the threat real — or imagined?","What does this jealousy tell you about what you truly value?","Have you told the person involved how you feel?","What would help you feel more secure?"],journal:"Write honestly about what this jealousy is protecting. What is the deepest fear underneath it?"},zh:{name:"嫉妒",theme:"威脅與依附",meaning:"嫉妒在暗示你在乎的某樣東西感到被威脅了。與羨慕不同，它涉及第三方——以及對失去的恐懼。你最害怕失去什麼，這揭示了你愛什麼？",questions:["你具體害怕失去什麼？","這個威脅是真實的——還是想象的？","這份嫉妒告訴你，你真正珍視什麼？","你有告訴當事人你的感受嗎？","什麼會讓你感覺更有安全感？"],journal:"誠實地寫下這份嫉妒在保護什麼。它底下最深的恐懼是什麼？"}},
+{family:"conflict",emoji:"🪞",en:{name:"Envy",theme:"Desire & comparison",meaning:"Envy points directly at what you want but believe you cannot have. It is painful — but it is also a map. Look at what you're envying not with shame, but with curiosity.",questions:["Who or what are you envying — and what exactly do they have that you want?","Is what you envy something you're genuinely capable of pursuing?","Does envy reveal something you've been telling yourself isn't possible for you?","Is there a belief about yourself that makes this feel out of reach?","How might you use this feeling as information rather than punishment?"],journal:"Write about what you envy. Then ask: what does this want me to know about what I truly desire?"},zh:{name:"羨慕",theme:"慾望與比較",meaning:"羨慕直接指向你想要卻相信自己得不到的東西。它是痛苦的——但它也是一張地圖。帶著好奇而不是羞愧，看看你在羨慕什麼。",questions:["你在羨慕誰或什麼——他們到底有什麼是你想要的？","你所羨慕的東西是你真正有能力追求的嗎？","羨慕是否揭示了你一直告訴自己對你來說不可能的事？","有沒有一種關於你自己的信念，讓這件事感覺遙不可及？","你怎樣可以把這種感覺當作信息而不是懲罰來使用？"],journal:"寫下你羨慕的東西。然後問：這想讓我知道關於我真正渴望的什麼？"}},
+{family:"conflict",emoji:"🌸",en:{name:"Bittersweet",theme:"Joy & loss entwined",meaning:"Bittersweet is the most human of feelings — happiness and sadness held at the same time. It often arrives at endings, milestones, in moments of beauty we know will pass.",questions:["What is both beautiful and painful about this moment?","Are you allowing yourself to feel both — or collapsing into just one?","Is there something you are trying to hold onto that is changing or ending?","What would it mean to fully receive a moment knowing it is fleeting?","What do you want to remember about right now?"],journal:"Write about something that is both wonderful and sad. Hold both truths at once on the page."},zh:{name:"苦甜交織",theme:"喜悅與失去交纏",meaning:"苦甜交織是最人性化的感覺——快樂與悲傷同時被握在手裡。它常常在結束、里程碑、在我們知道會逝去的美麗時刻到來。",questions:["這個時刻既美麗又痛苦的是什麼？","你有沒有允許自己同時感受兩者——還是只崩塌進了其中一個？","有沒有什麼你試圖緊握的東西正在改變或結束？","知道這一刻是短暫的，卻完整地接受它，對你來說意味著什麼？","你想記住現在的什麼？"],journal:"寫一件既美好又悲傷的事。在紙上同時抱著兩個真相。"}},
+{family:"mood",emoji:"❄️",en:{name:"Apathy",theme:"Disconnection & protection",meaning:"Apathy is not the absence of feeling — it is what feeling looks like when it has been asked to hold too much for too long. What became too much to keep caring about?",questions:["How long have you been feeling this disconnected?","What happened just before you started to feel this way?","Is there something you've given up on that you once cared deeply about?","What would it take for even a flicker of feeling to return?","Who or what in your life still produces a small spark?"],journal:"Write about something you used to care about intensely. What happened to that feeling?"},zh:{name:"冷漠",theme:"斷連與自我保護",meaning:"冷漠不是感覺的缺席——而是當感覺被要求承載太多太久之後，它看起來的樣子。是什麼變得太重，讓你無法繼續在乎？",questions:["你已經感到這樣脫節多久了？","在你開始這樣感覺之前發生了什麼？","有沒有什麼你曾經深深在乎，後來放棄了的事？","要讓哪怕一點點感覺的火花回來，需要什麼？","你的生命中誰或什麼仍然能產生一小點火花？"],journal:"寫一件你曾經強烈在乎的事。那種感覺發生了什麼？"}},
+{family:"mood",emoji:"🌊",en:{name:"Overwhelm",theme:"Too much & the need for space",meaning:"Overwhelm is not weakness — it is the honest signal that your system has reached capacity. This card asks what you are being asked to carry, and whether all of it is truly yours to carry.",questions:["What is taking up the most space in you right now?","Is any of what you're carrying actually yours to carry alone?","What would you need to let go of first?","Is there one thing — just one — you can actually address today?","What does your body need to come back to itself?"],journal:"Make a list of everything you are carrying. Then mark: what is mine, what belongs to someone else, what I can put down."},zh:{name:"超荷",theme:"太多與需要空間",meaning:"超荷不是軟弱——而是你的系統到達了容量的誠實信號。這張牌問：你被要求承載什麼，以及其中所有的一切是否真的是你一個人該承載的。",questions:["現在什麼佔據了你最多的空間？","你承載的東西中，有沒有其實不是你一個人應該獨自承擔的？","你需要先放下什麼？","今天有沒有一件——就一件——事情是你實際上可以處理的？","你的身體需要什麼才能回到自己？"],journal:"列出你現在正在承載的所有事情。然後標記：這是我的，這屬於別人，這是我可以放下的。"}},
+{family:"mood",emoji:"🌸",en:{name:"Vulnerability",theme:"Openness & risk",meaning:"Vulnerability is not weakness — it is the courageous act of being seen without armor. This card arrives when something is asking you to risk being known. Can you trust yourself to survive the exposure?",questions:["What would you share if you trusted it would be received well?","Who in your life feels safe enough to be truly vulnerable with?","What are you most afraid will happen if you let someone fully see you?","Has vulnerability ever surprised you — led somewhere better than expected?","What is one small act of openness available to you today?"],journal:"Write about a time you were vulnerable and it was received with care. What made that possible?"},zh:{name:"脆弱",theme:"開放與冒險",meaning:"脆弱不是軟弱——而是不帶盔甲地被看見的勇敢行動。這張牌在某樣東西正在邀請你冒著被認識的風險時到來。你能信任自己，在暴露中倖存嗎？",questions:["如果你相信會被好好接收，你會分享什麼？","你生命中誰感覺足夠安全，可以真正地脆弱？","如果讓某人完全看見你，你最害怕會發生什麼？","脆弱有沒有讓你感到驚喜——帶你去了比預期更好的地方？","今天有什麼一個小小的開放行動是你可以做的？"],journal:"寫一次你很脆弱而且被溫柔地接住的時刻。是什麼讓它成為可能？"}},
+{family:"mood",emoji:"🍂",en:{name:"Exhaustion",theme:"Depletion & rest",meaning:"Exhaustion often runs deeper than the physical. This card points to a depletion of soul energy — and asks what you have been giving without replenishment. Rest is not a reward for productivity. It is a need.",questions:["What have you been carrying that doesn't belong to you?","Where are you giving from an empty well?","When did you last truly rest — without guilt?","What would you stop doing tomorrow if you gave yourself permission?","What part of yourself needs the most tenderness right now?"],journal:"If your body could write you a letter about what it needs, what would it say?"},zh:{name:"疲憊",theme:"耗竭與休息",meaning:"疲憊往往比身體層面更深。這張牌指向靈魂能量的耗竭——並問你一直在給予什麼卻沒有補充。休息不是生產力的獎勵。它是一個需要。",questions:["你一直在承載什麼不屬於你的東西？","你在哪裡是從一口空井裡給予？","你上一次真正休息——不帶愧疚——是什麼時候？","如果你允許自己，明天你會停止做什麼？","你的哪個部分現在最需要溫柔對待？"],journal:"如果你的身體可以給你寫一封信說它需要什麼，它會說什麼？"}},
+{family:"mood",emoji:"🌟",en:{name:"Enthusiasm",theme:"Engagement & energy",meaning:"Enthusiasm is the soul saying yes. It is a signal worth following — even when it inconveniences you. What is lighting you up, and are you giving it enough room?",questions:["What have you been genuinely excited about lately?","Are you making enough space for what excites you?","Is your enthusiasm in alignment with what you truly value?","Who nourishes your enthusiasm — and who deflates it?","What would you pursue if you trusted this feeling completely?"],journal:"Write about something you are excited about right now. Don't edit for practicality. Let the enthusiasm speak."},zh:{name:"熱情",theme:"投入與能量",meaning:"熱情是靈魂說「是」的聲音。它是一個值得跟隨的信號——即使它讓你不方便。什麼在點亮你，而你有沒有給它足夠的空間？",questions:["你最近對什麼感到真正的興奮？","你有沒有為讓你興奮的事騰出足夠的空間？","你的熱情與你真正珍視的東西一致嗎？","誰在滋養你的熱情——誰在讓它洩氣？","如果你完全信任這種感覺，你會追求什麼？"],journal:"寫你現在感到興奮的一件事。不要為了實際而編輯它。讓熱情說話。"}},
+{family:"mood",emoji:"🌫️",en:{name:"Boredom",theme:"Stagnation & hunger for meaning",meaning:"Boredom is the psyche's way of saying: this is not enough. It often appears just before a turning point — a hunger for something more meaningful, more alive. What are you truly hungry for?",questions:["What are you actually bored of — and is that the real issue?","Is there a deeper hunger for meaning, challenge, or connection underneath this?","What have you been postponing that might genuinely excite you?","Are you bored, or are you resting — how do you tell the difference?","What is one thing you could do today that would feel actually alive?"],journal:"Write about what a truly meaningful day would look like — in detail. What is missing from your current life?"},zh:{name:"無聊",theme:"停滯與對意義的飢渴",meaning:"無聊是心靈說「這不夠」的方式。它常常就在轉折點之前出現——對某樣更有意義、更有生命力的東西的飢渴。你真正在飢渴什麼？",questions:["你到底對什麼感到無聊——那是真正的問題嗎？","這底下有沒有對意義、挑戰或連結更深的渴望？","你一直在推遲什麼，也許那件事真的會讓你興奮？","你是無聊，還是在休息——你怎麼分辨？","今天你可以做的一件事，讓它感覺真正地活著？"],journal:"詳細地寫下對你來說一個真正有意義的一天是什麼樣子的。你目前的生活裡缺少了什麼？"}},
+];
+
+// ─────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────
+let lang = 'zh';
+let currentSpread = 1;
+let drawnCards = [];
+let selectedIntention = null;  // { key, label, custom }
+let flippedCount = 0;
+
+// ─────────────────────────────────────────
+//  RENDER UI TEXT
+// ─────────────────────────────────────────
+function renderUI() {
+  const t = UI[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+  document.title = lang === 'zh' ? 'surrender.diaries — 療癒牌卡' : 'surrender.diaries — healing card oracle';
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const k = el.dataset.key;
+    if (t[k] !== undefined) {
+      if (k === 'title') el.innerHTML = t[k];
+      else el.textContent = t[k];
+    }
+  });
+  document.querySelectorAll('[data-key-placeholder]').forEach(el => {
+    const k = el.dataset.keyPlaceholder;
+    if (t[k]) el.placeholder = t[k];
+  });
+  buildIntentionGrid();
+}
+
+// ─────────────────────────────────────────
+//  INTENTION GRID
+// ─────────────────────────────────────────
+function buildIntentionGrid() {
+  const t = UI[lang];
+  const grid = document.getElementById('intention-grid');
+  grid.innerHTML = t.intentions.map((it, i) => `
+    <button class="intention-chip${selectedIntention && selectedIntention.key === it.key ? ' selected' : ''}" data-idx="${i}" data-key-val="${it.key}">
+      <span class="chip-icon">${it.icon}</span>
+      <span class="chip-label">${it.label}</span>
+    </button>`).join('');
+  grid.querySelectorAll('.intention-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      grid.querySelectorAll('.intention-chip').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const it = t.intentions[parseInt(btn.dataset.idx)];
+      const wrap = document.getElementById('other-input-wrap');
+      if (it.key === 'other') {
+        wrap.classList.add('visible');
+        selectedIntention = { key: 'other', label: it.label, custom: '' };
+        document.getElementById('other-input').focus();
+      } else {
+        wrap.classList.remove('visible');
+        selectedIntention = { key: it.key, label: it.label, custom: '' };
+      }
+    });
+  });
+  document.getElementById('other-input').addEventListener('input', e => {
+    if (selectedIntention && selectedIntention.key === 'other') {
+      selectedIntention.custom = e.target.value;
+    }
+  });
+}
+
+// ─────────────────────────────────────────
+//  LANG TOGGLE
+// ─────────────────────────────────────────
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    lang = btn.dataset.lang;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderUI();
+  });
+});
+
+// ─────────────────────────────────────────
+//  SPREAD BUTTONS
+// ─────────────────────────────────────────
+document.querySelectorAll('.spread-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.spread-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSpread = parseInt(btn.dataset.spread);
+  });
+});
+
+// ─────────────────────────────────────────
+//  DRAW
+// ─────────────────────────────────────────
+document.getElementById('drawBtn').addEventListener('click', startReading);
+document.getElementById('resetBtn').addEventListener('click', resetReading);
+document.getElementById('newReadingBtn').addEventListener('click', drawAgain);
+
+function startReading() {
+  const n = currentSpread;
+  const t = UI[lang];
+  const shuffled = [...CARDS].sort(() => Math.random() - .5);
+  drawnCards = shuffled.slice(0, n);
+  flippedCount = 0;
+
+  document.getElementById('intro-section').style.display = 'none';
+  document.getElementById('reading-section').style.display = 'block';
+  document.getElementById('spread-label').textContent = n === 1 ? t.spread1label : t.spread5label;
+  document.getElementById('single-reading').style.display = n === 1 ? 'block' : 'none';
+  document.getElementById('five-reading').style.display  = n === 5 ? 'block' : 'none';
+  document.getElementById('post-reading-actions').style.display = 'none';
+
+  if (n === 1) buildSingleReading();
+  else buildFiveReading();
+
+  setTimeout(() => document.getElementById('reading-section').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function drawAgain() {
+  // Keep same spread and intention, just redraw
+  startReading();
+}
+
+// ─────────────────────────────────────────
+//  SINGLE CARD
+// ─────────────────────────────────────────
+function buildSingleReading() {
+  const t = UI[lang];
+  const grid = document.getElementById('single-card-grid');
+  grid.innerHTML = '';
+  document.getElementById('detail-panel').classList.remove('visible');
+  document.getElementById('detail-panel').innerHTML = '';
+  const card = drawnCards[0];
+  const fam = FAMILIES[card.family];
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = `<div class="card-inner">
+    <div class="card-back">
+      <div class="card-back-inner"><div class="card-back-glyph">✦</div><div class="card-back-text">surrender</div></div>
+    </div>
+    <div class="card-front">
+      <div class="card-emoji">${card.emoji}</div>
+      <div class="card-dot" style="background:${fam.color}"></div>
+      <div class="card-name">${card[lang].name}</div>
+      <div class="card-pos">${t.positions1[0]}</div>
+    </div></div>`;
+  el.querySelector('.card-back').addEventListener('click', () => {
+    if (!el.classList.contains('flipped')) {
+      el.classList.add('flipped');
+      setTimeout(() => {
+        showSingleDetail();
+        showPostActions();
+      }, 350);
+    }
+  });
+  grid.appendChild(el);
+}
+
+function showSingleDetail() {
+  const t = UI[lang];
+  const card = drawnCards[0];
+  const cd = card[lang];
+  const fam = FAMILIES[card.family];
+  const panel = document.getElementById('detail-panel');
+  const qs = cd.questions.slice(0, 3).map((q, i) => `<div class="question-item"><span class="q-num">${i+1}.</span><span>${q}</span></div>`).join('');
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-icon">${card.emoji}</div>
+      <div>
+        <div class="detail-meta-name">${cd.name}</div>
+        <div class="detail-meta-theme">${cd.theme}</div>
+        <div class="badges"><span class="badge">${t.positions1[0]}</span><span class="badge family">${fam[lang]}</span></div>
+      </div>
+    </div>
+    <p class="detail-meaning">${cd.meaning}</p>
+    <div class="questions-heading">${t.questionsHeading}</div>
+    ${qs}
+    <div class="journal-prompt"><strong>${t.journalLabel}</strong>${cd.journal}</div>`;
+  panel.classList.add('visible');
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+}
+
+// ─────────────────────────────────────────
+//  FIVE CARD
+// ─────────────────────────────────────────
+function buildFiveReading() {
+  const t = UI[lang];
+  const positions = t.positions5;
+
+  // position labels
+  const labelsEl = document.getElementById('five-pos-labels');
+  labelsEl.innerHTML = positions.map(p => `<div class="pos-label">${p}</div>`).join('');
+
+  // clear detail container & narrative
+  document.getElementById('five-details-container').innerHTML = '';
+  const np = document.getElementById('narrative-panel');
+  np.classList.remove('visible');
+  document.getElementById('narrative-text').innerHTML = '';
+  document.getElementById('mini-cards-row').innerHTML = '';
+
+  // cards
+  const grid = document.getElementById('five-card-grid');
+  grid.innerHTML = '';
+  flippedCount = 0;
+
+  drawnCards.forEach((card, i) => {
+    const fam = FAMILIES[card.family];
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.id = `fcard-${i}`;
+    el.innerHTML = `<div class="card-inner">
+      <div class="card-back">
+        <div class="card-back-inner"><div class="card-back-glyph">✦</div><div class="card-back-text">surrender</div></div>
+      </div>
+      <div class="card-front">
+        <div class="card-emoji">${card.emoji}</div>
+        <div class="card-dot" style="background:${fam.color}"></div>
+        <div class="card-name">${card[lang].name}</div>
+        <div class="card-pos">${positions[i]}</div>
+      </div></div>`;
+    el.querySelector('.card-back').addEventListener('click', () => {
+      if (!el.classList.contains('flipped')) {
+        el.classList.add('flipped');
+        flippedCount++;
+        showFiveDetail(i);
+        if (flippedCount === 5) {
+          document.getElementById('tap-hint').style.display = 'none';
+          setTimeout(() => {
+            buildNarrativePanel();
+            streamNarrative();
+          }, 400);
+        }
+      }
+    });
+    // tapping the front re-shows this card's detail
+    el.querySelector('.card-front').addEventListener('click', () => {
+      showFiveDetail(i);
+    });
+    grid.appendChild(el);
+  });
+
+  // tap hint
+  const hint = document.getElementById('tap-hint');
+  hint.style.display = 'block';
+  hint.textContent = t.tapHint;
+}
+
+function showFiveDetail(idx) {
+  const t = UI[lang];
+  const card = drawnCards[idx];
+  const cd = card[lang];
+  const fam = FAMILIES[card.family];
+  const container = document.getElementById('five-details-container');
+
+  // Replace whatever was showing — only one panel at a time
+  container.innerHTML = '';
+
+  const panel = document.createElement('div');
+  panel.className = 'five-detail-panel visible';
+  panel.id = `five-detail-${idx}`;
+  const qs = cd.questions.slice(0, 3).map((q, i) => `<div class="question-item"><span class="q-num">${i+1}.</span><span>${q}</span></div>`).join('');
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-icon">${card.emoji}</div>
+      <div>
+        <div class="detail-meta-name">${cd.name}</div>
+        <div class="detail-meta-theme">${cd.theme}</div>
+        <div class="badges"><span class="badge">${t.positions5[idx]}</span><span class="badge family">${fam[lang]}</span></div>
+      </div>
+    </div>
+    <p class="detail-meaning">${cd.meaning}</p>
+    <div class="questions-heading">${t.questionsHeading}</div>
+    ${qs}
+    <div class="journal-prompt"><strong>${t.journalLabel}</strong>${cd.journal}</div>`;
+  container.appendChild(panel);
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+}
+
+// ─────────────────────────────────────────
+//  NARRATIVE
+// ─────────────────────────────────────────
+function buildNarrativePanel() {
+  const t = UI[lang];
+  const row = document.getElementById('mini-cards-row');
+  row.innerHTML = drawnCards.map((card, i) => {
+    const fam = FAMILIES[card.family];
+    return `<div class="mini-card-chip">
+      <div class="chip-dot" style="background:${fam.color}"></div>
+      <span>${card.emoji} ${card[lang].name}</span>
+      <span class="chip-pos">· ${t.positions5[i]}</span>
+    </div>`;
+  }).join('');
+
+  const textEl = document.getElementById('narrative-text');
+  textEl.innerHTML = `<div class="loading-pulse"><div class="pulse-dots"><span></span><span></span><span></span></div>${t.narrativeLoading}</div>`;
+  document.getElementById('narrative-panel').classList.add('visible');
+  setTimeout(() => document.getElementById('narrative-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+}
+
+async function streamNarrative() {
+  const t = UI[lang];
+  const positions = t.positions5;
+  const cardList = drawnCards.map((c, i) => `${positions[i]}: ${c[lang].name} (${c[lang].theme})`).join('\n');
+
+  // Build intention context
+  let intentionContext = '';
+  if (selectedIntention) {
+    if (selectedIntention.key === 'other' && selectedIntention.custom) {
+      intentionContext = selectedIntention.custom;
+    } else if (selectedIntention.key !== 'other') {
+      intentionContext = selectedIntention.label;
+    }
+  }
+
+  const systemPrompt = lang === 'zh'
+    ? `你是surrender.diaries的療癒引導者。語氣：像一個已經走過這段路的朋友，溫暖、貼地、不說教、不硬推。說出那些「大家都有但沒人說」的感受。絕對不要列清單，不要逐張解釋牌卡，不要說「你的牌陣顯示」。用繁體中文。`
+    : `You are the healing guide for surrender.diaries. Tone: warm, grounded, like a friend who has walked this path — never preachy, never lists. Speak to feelings people have but rarely name. Never say "your spread shows" or explain cards mechanically.`;
+
+  const userPrompt = lang === 'zh'
+    ? `這個人抽到了五張牌：\n${cardList}\n${intentionContext ? `他們今天想探索的是：「${intentionContext}」\n` : ''}
+請針對他們的意圖，把五張牌編織成一段統一的解讀。100-150字。感受牌卡之間的關係和張力，並把解讀連結到他們的意圖主題。以一個溫柔的觀察開始，不要說套語。用繁體中文。`
+    : `This person drew five cards:\n${cardList}\n${intentionContext ? `Their focus today: "${intentionContext}"\n` : ''}
+Weave all five cards into one unified reading, connected to their stated focus. 100-150 words. Feel the tension and relationship between cards and tie it to their intention. Open with a gentle observation, no clichés, no card-by-card breakdown.`;
+
+  const textEl = document.getElementById('narrative-text');
+  textEl.innerHTML = '';
+  textEl.classList.add('streaming');
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 300,
+        stream: true,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          if (data === '[DONE]') continue;
+          try {
+            const json = JSON.parse(data);
+            if (json.type === 'content_block_delta' && json.delta?.text) {
+              textEl.textContent += json.delta.text;
+            }
+          } catch {}
+        }
+      }
+    }
+    textEl.classList.remove('streaming');
+    showPostActions();
+
+    // track in localStorage
+    trackReading();
+
+  } catch (err) {
+    textEl.classList.remove('streaming');
+    textEl.textContent = t.guidanceError;
+    showPostActions();
+  }
+}
+
+// ─────────────────────────────────────────
+//  TRACKING (localStorage)
+// ─────────────────────────────────────────
+function trackReading() {
+  try {
+    const key = 'sd_readings';
+    const existing = JSON.parse(localStorage.getItem(key) || '[]');
+    const entry = {
+      ts: new Date().toISOString(),
+      lang,
+      spread: currentSpread,
+      intention: selectedIntention ? (selectedIntention.key === 'other' ? selectedIntention.custom : selectedIntention.key) : null,
+      cards: drawnCards.map(c => c[lang].name),
+    };
+    existing.push(entry);
+    // keep last 200
+    if (existing.length > 200) existing.splice(0, existing.length - 200);
+    localStorage.setItem(key, JSON.stringify(existing));
+  } catch {}
+}
+
+// ─────────────────────────────────────────
+//  POST-READING ACTIONS
+// ─────────────────────────────────────────
+function showPostActions() {
+  const actions = document.getElementById('post-reading-actions');
+  actions.style.display = 'block';
+  setTimeout(() => actions.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+}
+
+// ─────────────────────────────────────────
+//  RESET
+// ─────────────────────────────────────────
+function resetReading() {
+  drawnCards = [];
+  flippedCount = 0;
+  selectedIntention = null;
+  document.getElementById('detail-panel').classList.remove('visible');
+  document.getElementById('detail-panel').innerHTML = '';
+  document.getElementById('five-details-container').innerHTML = '';
+  document.getElementById('narrative-panel').classList.remove('visible');
+  document.getElementById('narrative-text').innerHTML = '';
+  document.getElementById('mini-cards-row').innerHTML = '';
+  document.getElementById('tap-hint').style.display = 'none';
+  document.getElementById('reading-section').style.display = 'none';
+  document.getElementById('post-reading-actions').style.display = 'none';
+  document.getElementById('intro-section').style.display = 'block';
+  // reset intention chips
+  document.querySelectorAll('.intention-chip').forEach(b => b.classList.remove('selected'));
+  document.getElementById('other-input-wrap').classList.remove('visible');
+  document.getElementById('other-input').value = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────
+renderUI();
+</script>
+</body>
+</html>
