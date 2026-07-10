@@ -277,11 +277,11 @@ footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5p
       <div id="post-reading-actions" style="display:none; margin-top:16px;">
         <button class="new-reading-btn" id="newReadingBtn" data-key="newReadingBtn"></button>
         <div class="bmc-wrap">
-          <button class="bmc-btn" onclick="document.querySelector('.bmc-btn-fixed')?.click()" type="button">
+          <a class="bmc-btn" href="https://buymeacoffee.com/surrender.diaries" target="_blank" rel="noopener">
             <span class="bmc-icon">☕</span>
             <span data-lang-show="en">Support this space with a cup of coffee ✦</span>
             <span data-lang-show="zh">用一杯咖啡，支持這個空間 ✦</span>
-          </button>
+          </a>
         </div>
         <button class="reset-btn" id="resetBtn" data-key="resetBtn"></button>
       </div>
@@ -292,7 +292,7 @@ footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5p
     <div class="container">
       <p class="footer-brand">surrender.diaries</p>
       <p class="footer-links"><a href="https://instagram.com/surrender.diaries" target="_blank">@surrender.diaries</a></p>
-      <p style="margin-top:6px"><button class="footer-bmc" onclick="document.querySelector('.bmc-btn-fixed')?.click()" type="button" style="background:none;border:none;cursor:pointer;padding:0;font:inherit"><span>☕</span><span data-lang-show="en">Support this space</span><span data-lang-show="zh">支持這個空間</span></button></p>
+      <p style="margin-top:6px"><a class="footer-bmc" href="https://buymeacoffee.com/surrender.diaries" target="_blank" rel="noopener"><span>☕</span><span data-lang-show="en">Support this space</span><span data-lang-show="zh">支持這個空間</span></a></p>
       <p class="footer-tagline" data-key="tagline"></p>
     </div>
   </footer>
@@ -1436,17 +1436,7 @@ function resetReading() {
 renderUI();
 </script>
 
-<!-- Buy Me a Coffee widget -->
-<script data-name="BMC-Widget"
-  data-cfasync="false"
-  src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js"
-  data-id="surrender.diaries"
-  data-description="Support me on Buy me a coffee!"
-  data-message=""
-  data-color="#294908"
-  data-position="Right"
-  data-x_margin="18"
-  data-y_margin="18">
-</script>
+<!-- Buy Me a Coffee floating widget -->
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="surrender.diaries" data-description="Support me on Buy me a coffee!" data-message="" data-color="#294908" data-position="Right" data-x_margin="18" data-y_margin="18"></script>
 </body>
 </html>
