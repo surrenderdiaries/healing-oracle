@@ -168,6 +168,21 @@ footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5p
 .cluster-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: .08em; padding: 3px 10px; border-radius: 20px; border: 0.5px solid var(--border); color: var(--text-light); margin-bottom: 16px; }
 .cluster-badge-dot { width: 6px; height: 6px; border-radius: 50%; }
 
+/* BUY ME A COFFEE */
+.bmc-wrap { text-align: center; margin: 14px 0 6px; }
+.bmc-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 20px; border-radius: 10px;
+  border: 0.5px solid var(--border); background: transparent;
+  font-family: var(--sans); font-size: 13px; font-weight: 400;
+  color: var(--text-mid); text-decoration: none;
+  transition: background .18s, color .18s, border-color .18s; letter-spacing: .02em;
+}
+.bmc-btn:hover { background: var(--dark-green); color: var(--yellow); border-color: var(--dark-green); }
+.bmc-btn .bmc-icon { font-size: 16px; line-height: 1; }
+.footer-bmc { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-light); text-decoration: none; letter-spacing: .04em; margin-top: 8px; transition: color .15s; }
+.footer-bmc:hover { color: var(--dark-green); }
+
 /* SPARKLES */
 .deco-sparkle { position: fixed; pointer-events: none; z-index: 0; font-size: 14px; color: var(--sage); opacity: .3; animation: twinkle 4s ease-in-out infinite; }
 @keyframes twinkle { 0%,100% { opacity:.15; transform:scale(1); } 50% { opacity:.4; transform:scale(1.2); } }
@@ -261,6 +276,13 @@ footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5p
 
       <div id="post-reading-actions" style="display:none; margin-top:16px;">
         <button class="new-reading-btn" id="newReadingBtn" data-key="newReadingBtn"></button>
+        <div class="bmc-wrap">
+          <button class="bmc-btn" onclick="document.querySelector('.bmc-btn-fixed')?.click()" type="button">
+            <span class="bmc-icon">☕</span>
+            <span data-lang-show="en">Support this space with a cup of coffee ✦</span>
+            <span data-lang-show="zh">用一杯咖啡，支持這個空間 ✦</span>
+          </button>
+        </div>
         <button class="reset-btn" id="resetBtn" data-key="resetBtn"></button>
       </div>
     </div>
@@ -270,6 +292,7 @@ footer { margin-top: auto; padding: 32px 0; text-align: center; border-top: 0.5p
     <div class="container">
       <p class="footer-brand">surrender.diaries</p>
       <p class="footer-links"><a href="https://instagram.com/surrender.diaries" target="_blank">@surrender.diaries</a></p>
+      <p style="margin-top:6px"><button class="footer-bmc" onclick="document.querySelector('.bmc-btn-fixed')?.click()" type="button" style="background:none;border:none;cursor:pointer;padding:0;font:inherit"><span>☕</span><span data-lang-show="en">Support this space</span><span data-lang-show="zh">支持這個空間</span></button></p>
       <p class="footer-tagline" data-key="tagline"></p>
     </div>
   </footer>
@@ -442,6 +465,9 @@ function renderUI() {
     if (t[k]) el.placeholder = t[k];
   });
   buildIntentionGrid();
+  document.querySelectorAll('[data-lang-show]').forEach(el => {
+    el.style.display = el.dataset.langShow === lang ? 'inline' : 'none';
+  });
 }
 
 // ─────────────────────────────────────────
@@ -1408,6 +1434,19 @@ function resetReading() {
 //  INIT
 // ─────────────────────────────────────────
 renderUI();
+</script>
+
+<!-- Buy Me a Coffee widget -->
+<script data-name="BMC-Widget"
+  data-cfasync="false"
+  src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js"
+  data-id="surrender.diaries"
+  data-description="Support me on Buy me a coffee!"
+  data-message=""
+  data-color="#294908"
+  data-position="Right"
+  data-x_margin="18"
+  data-y_margin="18">
 </script>
 </body>
 </html>
